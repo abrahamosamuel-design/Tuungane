@@ -23,11 +23,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const shouldHideFooter = hideFooter || !!user;
 
-  const headerPaddingClass = hideHeader 
-    ? "" 
-    : hideHeaderOnMobile 
-      ? "md:pt-[4.5rem] lg:pt-[5rem]" 
-      : "pt-14 md:pt-[4.5rem] lg:pt-[5rem]";
+  // Header is sticky (not fixed), so content needs no top padding.
+  const headerPaddingClass = "";
 
   return (
     <AuthGateProvider>

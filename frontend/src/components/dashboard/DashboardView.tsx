@@ -14,7 +14,8 @@ import { MobileSearchBar } from "@/components/MobileSearchBar";
 import { CategoryScroll } from "@/components/CategoryScroll";
 import { getOptimizedImageUrl } from "@/lib/image";
 import { useMyCounts } from "@/components/Header";
-import { ClipboardList, TrendingUp } from "lucide-react";
+import { ClipboardList, TrendingUp, Plus, BadgeCheck, Share2 } from "lucide-react";
+import { NotificationsBell } from "@/components/NotificationsBell";
 
 /* ---------- helpers ---------- */
 
@@ -90,6 +91,7 @@ export function DashboardView() {
   const { user } = useAuth();
   const { location: userLoc } = useUserLocation();
   const [feedViewMode, setFeedViewMode] = useState<"slides" | "grid">("slides");
+  const [feedFilter, setFeedFilter] = useState<"all" | "recent" | "work">("all");
   const [viewedPostIds, setViewedPostIds] = useState<Set<string>>(() => getViewedPosts());
   const [feedRandomSeed] = useState(() => Math.floor(Math.random() * 1000000) + 1);
 
@@ -261,140 +263,108 @@ export function DashboardView() {
     }
   }, [latestPostIdToMark]);
 
-  return (
-    <div className="flex min-h-screen flex-col bg-background pb-20 md:pb-0">
-      
-      {/* MOBILE UI */}
-      <div className="md:hidden bg-white">
-        <MobileSearchBar placeholder="Search friend services" />
-      </div>
+  const posts = useMemo(() => {
+    const list = mixedFeed.filter((i) => i.type === "timeline_post").map((i) => i.data as any);
+    if (feedFilter === "recent") {
+      return list.slice().sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    }
+    if (feedFilter === "work") return list.filter((p) => p.postType === "work_update");
+    return list;
+  }, [mixedFeed, feedFilter]);
 
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 md:pt-8">
-        <div className="lg:grid lg:grid-cols-12 lg:gap-8 items-start">
-          
-          {/* ================= LEFT COLUMN (Desktop Only) ================= */}
-          <aside className="hidden lg:block lg:col-span-3 space-y-6 lg:sticky lg:top-24 h-fit">
-             <LeftSidebar user={user} />
-          </aside>
+  const filterPills = (
+    <div role="tablist" aria-label="Filter updates" className="flex gap-2">
+      {([
+        ["all", "All"],
+        ["recent", "Recent"],
+        ["work", "Work updates"],
+      ] as const).map(([k, label]) => (
+        <button key={k} role="tab" aria-selected={feedFilter === k} type="button" className="tg-chip" data-active={feedFilter === k} onClick={() => setFeedFilter(k)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 
-          {/* ================= CENTER COLUMN (Feed) ================= */}
-          <section className="col-span-12 lg:col-span-6 space-y-6">
-            
-            {/* Carousels now injected natively into the feed */}
+  const createBtn = (
+    <Link to={(user ? "/posts/new" : "/login") as never} className="tg-btn h-12 w-full text-[16px]">
+      <Plus className="h-5 w-5" strokeWidth={2.5} />
+      Create a post
+    </Link>
+  );
 
-            {/* Services Near You (Top Row) */}
-            <DashboardCarousel 
-              title="Services Near You"
-              items={carouselServices}
-              renderItem={(item: any) => <ProviderCard data={item} />}
-              viewAllLink="/services"
-            />
-
-            {/* Main Feed Header with View Filter */}
-            <div className="mb-4 mt-6 flex items-center justify-between gap-3">
-              <h2 className="font-display text-xl font-bold text-navy md:text-2xl">Community Feed</h2>
-
-              {/* Page-level Slides / Grid filter */}
-              <div className="flex items-center gap-1 rounded-xl bg-surface-container-lowest border border-border-hairline p-1 shadow-xs">
-                <button
-                  type="button"
-                  onClick={() => setFeedViewMode("slides")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    feedViewMode === "slides"
-                      ? "bg-navy text-white shadow-xs"
-                      : "text-navy/70 hover:text-navy hover:bg-surface-alt"
-                  }`}
-                  aria-label="Slides view"
-                >
-                  <Sliders className="h-3.5 w-3.5" />
-                  <span>Slides</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFeedViewMode("grid")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    feedViewMode === "grid"
-                      ? "bg-navy text-white shadow-xs"
-                      : "text-navy/70 hover:text-navy hover:bg-surface-alt"
-                  }`}
-                  aria-label="Grid view"
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                  <span>Grid</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Desktop Sticky Top Bar */}
-            <div className="hidden lg:flex flex-col gap-6 sticky top-24 z-30 pb-4 pt-2 -mt-2 bg-background">
-
-              {/* Desktop Feed Filter Tabs */}
-              <div className="flex bg-surface-container-lowest rounded-2xl border border-border-hairline shadow-sm p-1.5 items-center overflow-x-auto gap-1">
-                <button className="px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-navy text-white shrink-0 shadow-sm">All Updates</button>
-                <button className="px-3.5 py-1.5 rounded-xl text-sm font-medium text-navy/70 hover:bg-surface-alt hover:text-navy transition-colors shrink-0">Service Requests & Inquiries</button>
-                <button className="px-3.5 py-1.5 rounded-xl text-sm font-medium text-navy/70 hover:bg-surface-alt hover:text-navy transition-colors shrink-0">Opportunities & Tenders</button>
-              </div>
-            </div>
-
-            {/* Feed List */}
-            {isLoading && <div className="text-sm text-muted-foreground text-center py-12">Loading feed...</div>}
-            {!isLoading && mixedFeed.length === 0 && <div className="text-sm text-muted-foreground text-center py-12">No community posts yet.</div>}
-            
-            <div className={feedViewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 gap-4 pb-8" : "flex flex-col gap-5 pb-8"}>
-              {mixedFeed.map((item) => {
-                if (item.type === "provider") {
-                  return <ProviderCard key={item.id} data={item.data} />;
-                }
-                if (item.type === "request") {
-                  return <RequestCard key={item.id} data={item.data} />;
-                }
-                if (item.type === "timeline_post") {
-                  return <TimelinePostCard key={item.id} data={item.data} viewMode={feedViewMode} />;
-                }
-                if (item.type === "carousel_services") {
-                  return <DashboardCarousel key={item.id} title="Services Near You" items={item.data} viewAllLink="/services" renderItem={(p: any) => <ProviderCard data={p} />} />;
-                }
-                if (item.type === "carousel_requests") {
-                  return <DashboardCarousel key={item.id} title="Service Requests Near You" items={item.data} viewAllLink="/requests" renderItem={(r: any) => <RequestCard data={r} />} />;
-                }
-                if (item.type === "carousel_opportunities") {
-                  return <DashboardCarousel key={item.id} title="Opportunities For You" items={item.data} viewAllLink="/categories" renderItem={(o: any) => <TimelinePostCard data={o} />} />;
-                }
-                return null;
-              })}
-            </div>
-          </section>
-
-          {/* ================= RIGHT COLUMN (Desktop Only) ================= */}
-          <aside className="hidden lg:block lg:col-span-3 space-y-6 lg:sticky lg:top-24 h-fit pb-12">
-             <RightSidebar />
-          </aside>
+  const feedList = (
+    <>
+      {isLoading ? (
+        <div className="space-y-3">
+          <div className="h-40 animate-pulse rounded-2xl bg-black/[0.06]" />
+          <div className="h-64 animate-pulse rounded-2xl bg-black/[0.06]" />
         </div>
+      ) : posts.length === 0 ? (
+        <div className="tg-card px-4 py-8 text-center">
+          <div className="text-[16px] font-semibold text-navy">{feedFilter === "work" ? "No work updates yet" : "No posts yet"}</div>
+          <div className="mt-1 text-[13px] text-muted-foreground">Be the first to share an update with the community.</div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3 pb-6">
+          {posts.map((p) => (
+            <TimelinePostCard key={p.id} data={p} />
+          ))}
+        </div>
+      )}
+      {hasNextPage && (
+        <div
+          className="w-full py-6 text-center"
+          ref={(el) => {
+            if (!el) return;
+            const observer = new IntersectionObserver(
+              ([entry]) => {
+                if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) fetchNextPage();
+              },
+              { rootMargin: "200px" },
+            );
+            observer.observe(el);
+            return () => observer.disconnect();
+          }}
+        >
+          {isFetchingNextPage ? <span className="text-[14px] text-muted-foreground">Loading more…</span> : null}
+        </div>
+      )}
+    </>
+  );
 
-        {/* Infinite Scroll Trigger */}
-        {hasNextPage && (
-          <div 
-            className="w-full py-8 text-center"
-            ref={(el) => {
-              if (!el) return;
-              const observer = new IntersectionObserver(
-                ([entry]) => {
-                  if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) {
-                    fetchNextPage();
-                  }
-                },
-                { rootMargin: "200px" }
-              );
-              observer.observe(el);
-              return () => observer.disconnect();
-            }}
-          >
-            {isFetchingNextPage ? (
-              <span className="text-sm text-muted-foreground">Loading more...</span>
-            ) : null}
+  return (
+    <div className="min-h-screen bg-background">
+      {/* MOBILE */}
+      <div className="md:hidden">
+        <div className="flex flex-col gap-3 px-4 pt-5">
+          <div className="flex items-center justify-between">
+            <h1 className="tg-title">Feed</h1>
+            {user ? <NotificationsBell /> : null}
           </div>
-        )}
+          {filterPills}
+          {createBtn}
+        </div>
+        <div className="px-4 pt-3">{feedList}</div>
       </div>
+
+      {/* DESKTOP */}
+      <main className="mx-auto hidden w-full max-w-[1320px] flex-wrap items-start gap-6 px-6 pb-16 pt-7 md:flex">
+        <aside className="max-w-[250px] flex-[1_1_220px] lg:sticky lg:top-24">
+          <LeftSidebar user={user} />
+        </aside>
+        <section className="flex min-w-0 max-w-[640px] flex-[999_1_520px] flex-col gap-4">
+          <h1 className="text-[34px] font-bold tracking-[-0.025em] text-navy">Community feed</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {filterPills}
+            <div className="w-[220px]">{createBtn}</div>
+          </div>
+          {feedList}
+        </section>
+        <aside className="max-w-[340px] flex-[1_1_300px] lg:sticky lg:top-24">
+          <RightSidebar />
+        </aside>
+      </main>
     </div>
   );
 }
@@ -402,105 +372,69 @@ export function DashboardView() {
 /* ---------- Sidebar Components (Desktop Only) ---------- */
 
 function LeftSidebar({ user }: { user: any }) {
-  const counts = useMyCounts(); 
-  
+  const counts = useMyCounts();
+  const links = [
+    { to: "/feed", label: "Community feed", icon: <MessageSquare className="h-5 w-5" />, active: true },
+    { to: "/services", label: "Services directory", icon: <Search className="h-5 w-5 text-muted-foreground" /> },
+    { to: "/categories", label: "Categories", icon: <LayoutGrid className="h-5 w-5 text-muted-foreground" /> },
+    ...(user
+      ? [
+          { to: "/me/jobs", label: "My jobs", icon: <ClipboardList className="h-5 w-5 text-muted-foreground" />, count: counts.activeRequests || 0 },
+          { to: "/me/services", label: "My services", icon: <Sparkles className="h-5 w-5 text-muted-foreground" /> },
+          { to: "/messages", label: "Messages", icon: <MessageCircle className="h-5 w-5 text-muted-foreground" />, badge: counts.unreadMessages || 0 },
+          { to: "/affiliate", label: "Affiliate", icon: <TrendingUp className="h-5 w-5 text-muted-foreground" /> },
+        ]
+      : []),
+  ];
   return (
-    <>
-      <div className="bg-surface-container-lowest rounded-2xl border border-border-hairline shadow-sm overflow-hidden">
-        <div className="h-16 bg-gradient-to-r from-navy to-orange relative">
-          <div className="absolute -bottom-6 left-4">
-            <div className="w-14 h-14 rounded-full ring-4 ring-surface-container-lowest overflow-hidden bg-surface-alt">
-              <FeedAvatar src={user?.profile?.avatar_url} name={user?.profile?.full_name || user?.email || "User"} size={56} />
-            </div>
-          </div>
-        </div>
-        <div className="pt-8 px-4 pb-4">
-          <h3 className="text-sm font-bold text-navy leading-tight">{user?.profile?.full_name || user?.email?.split('@')[0]}</h3>
-          <p className="text-xs text-outline mt-0.5">{user?.profile?.town || "Uganda"}</p>
-          
-          <div className="grid grid-cols-2 gap-1 py-2 my-3 border-y border-border-hairline/70 text-center">
-            <Link to="/requests" className="hover:bg-surface-alt/80 p-1.5 rounded-xl transition-colors">
-              <span className="block text-sm font-bold text-navy">{counts.activeRequests || 0}</span>
-              <span className="text-xs text-outline block leading-tight">My Requests</span>
-            </Link>
-            <Link to="/messages" className="hover:bg-surface-alt/80 p-1.5 rounded-xl transition-colors border-l border-border-hairline/60">
-              <span className="block text-sm font-bold text-orange">{counts.unreadMessages || 0}</span>
-              <span className="text-xs text-outline block leading-tight">Unread Msgs</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-      
-      <div className="bg-surface-container-lowest rounded-2xl border border-border-hairline shadow-sm p-2">
-        <div className="px-2 py-1.5">
-          <span className="text-[10px] text-outline font-bold tracking-wider uppercase">Shortcuts & Hubs</span>
-        </div>
-        <nav className="space-y-0.5 mt-1">
-          <Link to="/requests" className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-navy hover:bg-surface-alt transition-all group">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-orange/15 text-orange flex items-center justify-center group-hover:scale-105 transition-transform">
-                <ClipboardList className="h-4 w-4" />
-              </span>
-              <span>My Active Requests</span>
-            </div>
+    <div>
+      <div className="px-3 pb-2.5 text-[13px] font-bold uppercase tracking-[0.04em] text-muted-foreground">Shortcuts</div>
+      <nav className="flex flex-col gap-0.5">
+        {links.map((l: any) => (
+          <Link
+            key={l.to}
+            to={l.to as never}
+            className={`flex min-h-6 items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] font-medium ${l.active ? "bg-[rgba(194,65,12,0.1)] font-semibold text-[#9A3412]" : "text-[#1C1C1E] hover:bg-[rgba(11,31,58,0.06)]"}`}
+          >
+            {l.icon}
+            <span className="flex-1">{l.label}</span>
+            {l.badge ? (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-orange px-1.5 text-[12px] font-bold text-white">{l.badge}</span>
+            ) : l.count ? (
+              <span className="text-[13px] text-muted-foreground">{l.count}</span>
+            ) : null}
           </Link>
-          <Link to="/services" className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-navy hover:bg-surface-alt transition-all group">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-navy/10 text-navy flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Search className="h-4 w-4" />
-              </span>
-              <span>Services Directory</span>
-            </div>
-          </Link>
-          <Link to="/categories" className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-navy hover:bg-surface-alt transition-all group">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-orange/15 text-orange flex items-center justify-center group-hover:scale-105 transition-transform">
-                <LayoutGrid className="h-4 w-4" />
-              </span>
-              <span>Categories</span>
-            </div>
-          </Link>
-        </nav>
-      </div>
-    </>
-  );
-}
-
-function RightSidebar() {
-  return (
-    <div className="bg-surface-container-lowest rounded-2xl border border-border-hairline shadow-sm p-4">
-      <div className="flex items-center justify-between pb-3 border-b border-border-hairline">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-orange" />
-          <h3 className="text-sm font-bold text-navy">Popular Categories</h3>
-        </div>
-        <Link to="/categories" className="text-xs text-orange font-semibold hover:underline">View All</Link>
-      </div>
-      <div className="divide-y divide-border-hairline/70 mt-2">
-        <div className="py-3 group">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] font-bold text-orange uppercase tracking-wider">CIVIC TENDER</span>
-            <span className="text-xs text-outline">2d left</span>
-          </div>
-          <Link to="/categories" className="text-sm font-semibold text-navy group-hover:text-orange transition-colors line-clamp-2 mt-1">
-            Supply of Commercial Cold Storage Units for Market
-          </Link>
-        </div>
-        <div className="py-3 group">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] font-bold text-green uppercase tracking-wider">COOPERATIVE GIG</span>
-            <span className="text-xs text-outline">5h left</span>
-          </div>
-          <Link to="/categories" className="text-sm font-semibold text-navy group-hover:text-orange transition-colors line-clamp-2 mt-1">
-            Chartered Agronomy Surveyor for Macadamia Cooperative
-          </Link>
-        </div>
-      </div>
+        ))}
+      </nav>
     </div>
   );
 }
 
-/* ---------- provider card (matching reference design) ---------- */
+function RightSidebar() {
+  const popular = [
+    { slug: "home-repair", name: "Home Repair & Maintenance" },
+    { slug: "cleaning", name: "Cleaning & Home Care" },
+    { slug: "beauty", name: "Beauty, Fashion & Personal Care" },
+    { slug: "transport", name: "Transport, Delivery & Logistics" },
+    { slug: "events", name: "Events, Media & Entertainment" },
+  ];
+  return (
+    <div className="tg-card p-4">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[18px] font-bold tracking-[-0.01em] text-navy">Popular categories</h2>
+        <Link to="/categories" className="text-[14px] text-orange-ink">See all</Link>
+      </div>
+      <div className="mt-2 flex flex-col">
+        {popular.map((c) => (
+          <Link key={c.slug} to="/categories/$slug" params={{ slug: c.slug }} className="flex items-center justify-between border-b-[0.5px] border-[rgba(60,60,67,0.12)] py-2.5 text-[15px] font-medium text-[#1C1C1E] last:border-0">
+            {c.name}
+            <ChevronRight className="h-4 w-4 text-[#A1A1AA]" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function ProviderCard({ data }: { data: any }) {
   const [imgError, setImgError] = useState(false);
@@ -687,155 +621,128 @@ function TimelinePostCard({ data, viewMode = "slides" }: { data: any; viewMode?:
   };
 
   return (
-    <div className="flex flex-col rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-      <div className="p-4 flex-1">
-        {/* Author row */}
-        <div className="flex items-center gap-3 mb-3">
-          <FeedAvatar src={data.authorAvatar} name={data.authorName} size={40} />
-          <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-bold text-navy truncate flex items-center gap-1">
-              {data.authorName}
-              {data.isVerified && (
-                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-green text-[8px] text-white">✓</span>
-              )}
-            </h3>
-            <p className="text-xs text-muted-foreground">
+    <article className="tg-card overflow-hidden">
+      <div className="flex items-center gap-2.5 px-3.5 pb-2.5 pt-3.5">
+        <FeedAvatar src={data.authorAvatar} name={data.authorName} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1 text-[15px] font-semibold">
+            <span className="truncate">{data.authorName}</span>
+            {data.isVerified ? <BadgeCheck className="h-[15px] w-[15px] shrink-0 text-green" aria-label="Verified" /> : null}
+          </div>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+            <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${isJobPost ? "bg-green-soft text-[#166534]" : "bg-[#E8F1FD] text-[#1D4ED8]"}`}>{customLabel}</span>
+            <span className="truncate">
               {timeAgo(data.createdAt)}
-              {data.location ? ` • ${data.location}` : ""}
-            </p>
+              {data.location ? ` · ${data.location}` : ""}
+            </span>
           </div>
-          <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold shrink-0 ${isJobPost ? 'bg-green text-white' : 'bg-navy/10 text-navy/90'}`}>
-            {customLabel}
-          </span>
         </div>
-
-        {/* Text */}
-        {(() => {
-          if (!data.text) return null;
-          
-          if (isJobPost && parsedJob) {
-            return (
-              <div className="mb-3 rounded-xl border border-border bg-muted/20 p-3.5">
-                <h4 className="font-semibold text-navy text-base mb-1.5">{parsedJob.job_title}</h4>
-                <div className="flex flex-col gap-1.5 text-sm text-navy/85">
-                  {parsedJob.company_name && <p><span className="font-medium text-navy">Company:</span> {parsedJob.company_name}</p>}
-                  {parsedJob.location && <p><span className="font-medium text-navy">Location:</span> {parsedJob.location}</p>}
-                  {parsedJob.salary && <p><span className="font-medium text-navy">Salary:</span> {parsedJob.salary}</p>}
-                  {parsedJob.qualification && <p><span className="font-medium text-navy">Qualification:</span> {parsedJob.qualification}</p>}
-                </div>
-              </div>
-            );
-          }
-
-          return (
-            <p className="mb-3 text-base leading-relaxed text-[#2C3E50] dark:text-slate-100 whitespace-pre-line font-medium">
-              {data.text.length > 240 ? data.text.slice(0, 240) + "…" : data.text}
-            </p>
-          );
-        })()}
-
-        {/* Media */}
-        {hasImages && (
-          <div className="mb-3">
-            <PostMedia urls={data.mediaUrls} alt={data.authorName} viewMode={viewMode} />
-          </div>
-        )}
-
-        {/* Like / comment summary */}
-        {(likes > 0 || commentCount > 0) && (
-          <div className="flex items-center justify-between pb-1 text-xs text-muted-foreground">
-            <span>{likes > 0 && `${likes} like${likes === 1 ? "" : "s"}`}</span>
-            <button onClick={toggleComments} className="hover:text-navy transition-colors">
-              {commentCount > 0 && `${commentCount} comment${commentCount === 1 ? "" : "s"}`}
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* Action bar */}
+      {(() => {
+        if (!data.text) return null;
+        if (isJobPost && parsedJob) {
+          return (
+            <div className="mx-3.5 mb-2.5 rounded-xl bg-background p-3.5">
+              <div className="mb-1.5 text-[16px] font-semibold text-navy">{parsedJob.job_title}</div>
+              <div className="flex flex-col gap-1 text-[14px] text-[#3A3F47]">
+                {parsedJob.company_name && <p><span className="font-medium text-navy">Company:</span> {parsedJob.company_name}</p>}
+                {parsedJob.location && <p><span className="font-medium text-navy">Location:</span> {parsedJob.location}</p>}
+                {parsedJob.salary && <p><span className="font-medium text-navy">Salary:</span> {parsedJob.salary}</p>}
+                {parsedJob.qualification && <p><span className="font-medium text-navy">Qualification:</span> {parsedJob.qualification}</p>}
+              </div>
+            </div>
+          );
+        }
+        return (
+          <p className="mx-3.5 mb-2.5 whitespace-pre-line text-[15px] leading-relaxed text-[#1C1C1E]">
+            {data.text.length > 280 ? data.text.slice(0, 280) + "…" : data.text}
+          </p>
+        );
+      })()}
+
+      {hasImages && (
+        <div className="[&_img]:rounded-none">
+          <PostMedia urls={data.mediaUrls} alt={data.authorName} viewMode={viewMode} />
+        </div>
+      )}
+
       {isJobPost ? (
-        <div className="p-3 border-t border-border">
-          <Link
-            to="/opportunities/$jobId"
-            params={{ jobId: data.id }}
-            className="flex w-full items-center justify-center rounded-xl bg-orange py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90 active:opacity-100"
-          >
-            {parsedJob.type === 'job_opportunity' ? 'Apply for this job' : 'Hire this professional'}
+        <div className="p-3">
+          <Link to="/opportunities/$jobId" params={{ jobId: data.id }} className="tg-btn h-11 w-full text-[15px]">
+            {parsedJob.type === "job_opportunity" ? "Apply for this job" : "Hire this professional"}
           </Link>
         </div>
       ) : (
-        <div className="flex items-stretch border-t border-border">
-          <button
-            onClick={toggleLike}
-            className={`flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-colors ${
-              liked ? "bg-navy/5 text-navy" : "text-navy/60 hover:bg-muted/50"
-            }`}
-          >
-            <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current" : ""}`} /> Like
-          </button>
-          <button
-            onClick={toggleComments}
-            className="flex flex-1 items-center justify-center gap-1.5 border-l border-border py-2.5 text-xs font-semibold text-navy/60 hover:bg-muted/50 transition-colors"
-          >
-            <MessageCircle className="h-3.5 w-3.5" /> Comment
-          </button>
-          <Link
-            to="/posts/$id"
-            params={{ id: data.id }}
-            className="flex flex-1 items-center justify-center gap-1.5 border-l border-border py-2.5 text-xs font-semibold text-navy/60 hover:bg-muted/50 transition-colors"
-          >
-            <ChevronRight className="h-4 w-4" /> View
+        <div className="flex items-center justify-between px-1.5 py-1.5">
+          <div className="flex">
+            <button type="button" onClick={toggleLike} aria-pressed={liked} className={`flex h-11 items-center gap-1.5 px-2.5 text-[14px] ${liked ? "text-orange-ink" : "text-[#3A3F47]"}`}>
+              <Heart className={`h-5 w-5 ${liked ? "fill-current" : ""}`} />
+              {likes > 0 ? likes : "Like"}
+            </button>
+            <button type="button" onClick={toggleComments} aria-expanded={showComments} className="flex h-11 items-center gap-1.5 px-2.5 text-[14px] text-[#3A3F47]">
+              <MessageCircle className="h-5 w-5" />
+              {commentCount > 0 ? commentCount : "Comment"}
+            </button>
+            <button
+              type="button"
+              aria-label="Share"
+              onClick={() => {
+                const url = `${window.location.origin}/posts/${data.id}`;
+                if ((navigator as any).share) (navigator as any).share({ url }).catch(() => {});
+                else {
+                  navigator.clipboard.writeText(url);
+                  toast.success("Link copied");
+                }
+              }}
+              className="flex h-11 items-center px-2.5 text-[#3A3F47]"
+            >
+              <Share2 className="h-5 w-5" />
+            </button>
+          </div>
+          <Link to="/posts/$id" params={{ id: data.id }} className="flex h-11 items-center gap-0.5 px-2.5 text-[14px] font-medium text-orange-ink">
+            View <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
       )}
 
-      {/* Comments section */}
       {showComments && (
-        <div className="border-t border-border p-4 space-y-3">
-          {comments.length === 0 && (
-            <p className="text-xs text-muted-foreground">No comments yet. Be the first to comment.</p>
-          )}
+        <div className="space-y-3 border-t-[0.5px] border-[rgba(60,60,67,0.14)] p-3.5">
+          {comments.length === 0 && <p className="text-[13px] text-muted-foreground">No comments yet. Be the first to comment.</p>}
           {comments.map((c) => (
             <div key={c.id} className="flex items-start gap-2">
               <Avatar name={c.profile?.full_name ?? "U"} url={c.profile?.avatar_url ?? null} size={28} />
-              <div className="flex-1 rounded-xl bg-muted/50 px-3 py-2">
-                <p className="text-[11px] font-semibold text-navy">
+              <div className="flex-1 rounded-xl bg-background px-3 py-2">
+                <p className="text-[12px] font-semibold text-navy">
                   {c.profile?.full_name ?? "User"}
                   <span className="ml-1 font-normal text-muted-foreground">· {timeAgo(c.created_at)}</span>
                 </p>
-                <p className="mt-0.5 text-xs text-navy/80">{c.text}</p>
+                <p className="mt-0.5 text-[14px] text-[#1C1C1E]">{c.text}</p>
               </div>
             </div>
           ))}
-          {user && (
+          {user ? (
             <div className="flex gap-2">
               <input
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !commentBusy && addComment()}
-                placeholder="Write a comment..."
-                className="flex-1 rounded-full border border-border bg-background px-4 py-2 text-xs outline-none focus:border-navy transition-colors"
+                placeholder="Write a comment…"
+                aria-label="Write a comment"
+                className="h-10 flex-1 rounded-full bg-[rgba(118,118,128,0.1)] px-4 text-[15px] outline-none"
               />
-              <button
-                onClick={addComment}
-                disabled={commentBusy || !newComment.trim()}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-orange text-white transition-all hover:brightness-110 disabled:opacity-50"
-              >
-                <Send className="h-3.5 w-3.5" />
+              <button type="button" onClick={addComment} disabled={commentBusy || !newComment.trim()} aria-label="Send comment" className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-ink text-white disabled:opacity-45">
+                <Send className="h-4 w-4" />
               </button>
             </div>
-          )}
-          {!user && (
-            <button
-              onClick={() => nav({ to: "/login", search: { tab: "login", redirect: window.location.pathname } as never })}
-              className="w-full rounded-full border border-navy/30 bg-navy/5 py-2 text-xs font-medium text-navy hover:bg-navy/10 transition-colors"
-            >
+          ) : (
+            <button type="button" onClick={() => nav({ to: "/login", search: { tab: "login", redirect: window.location.pathname } as never })} className="tg-btn-2 h-10 w-full text-[14px]">
               Sign in to comment
             </button>
           )}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 

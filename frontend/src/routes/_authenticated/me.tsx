@@ -20,6 +20,8 @@ import { timeAgo } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/me")({
   staticData: {}, // bottom nav visible
+  validateSearch: (search: Record<string, unknown>): { tab?: "credits" | "settings" } =>
+    search.tab === "credits" || search.tab === "settings" ? { tab: search.tab } : {},
   head: () => ({ meta: [{ title: "My Profile — Tuungane" }] }),
   component: Me,
 });
@@ -36,7 +38,8 @@ function Me() {
   const nav = useNavigate();
   const { balance } = useCreditWallet();
 
-  const [activeTab, setActiveTab] = useState<Tab>("dashboard");
+  const { tab: initialTab } = Route.useSearch();
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab ?? "dashboard");
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
   const [profile, setProfile] = useState<{
@@ -479,7 +482,7 @@ function Me() {
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </Link>
                 <div className="h-px bg-border" />
-                <Link to="/credits" className="flex items-center justify-between rounded-xl px-1 py-2.5 text-sm hover:text-orange">
+                <Link to="/me" search={{ tab: "credits" }} className="flex items-center justify-between rounded-xl px-1 py-2.5 text-sm hover:text-orange">
                   <span className="text-navy font-medium">Full Credits Page</span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </Link>

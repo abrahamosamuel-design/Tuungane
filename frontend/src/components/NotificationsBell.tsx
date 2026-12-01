@@ -57,10 +57,10 @@ export function NotificationsBell() {
 
   if (!user) return null;
   return (
-    <Link to="/notifications" aria-label="Notifications" className="relative flex h-9 w-9 items-center justify-center rounded-full bg-muted text-navy hover:bg-orange/20 hover:text-orange transition-colors">
+    <Link to="/notifications" aria-label={count > 0 ? `Notifications, ${count} unread` : "Notifications"} className="tg-ibtn relative">
       <Bell className="h-5 w-5" />
       {count > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-orange px-1 text-[10px] font-bold text-orange-foreground shadow-sm">
+        <span className="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange px-1 text-[10px] font-bold text-white ring-2 ring-white">
           {count > 9 ? "9+" : count}
         </span>
       )}

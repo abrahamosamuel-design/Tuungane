@@ -1,117 +1,49 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Sparkles, Newspaper, X, ArrowRight } from "lucide-react";
+import { ChevronRight, Sparkles, X } from "lucide-react";
+import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { listSkillHref } from "@/lib/cta";
-import { AddTimelinePostDialog } from "@/components/AddTimelinePostDialog";
-import { useQueryClient } from "@tanstack/react-query";
 
-export function CreateChoiceSheet({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+/** Bottom sheet opened from the tab bar's + button. */
+export function CreateChoiceSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [postDialogOpen, setPostDialogOpen] = useState(false);
 
-  if (!open && !postDialogOpen) return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
+  if (!open) return null;
   return (
-    <>
-      {open && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center"
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            aria-label="Close"
-            onClick={onClose}
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-          />
-          <div className="relative w-full max-w-md rounded-t-3xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-orange">
-                  What would you like to do?
-                </p>
-                <h2 className="mt-0.5 font-display text-lg font-bold text-navy">
-                  Create on Tuungane
-                </h2>
-              </div>
-              <button
-                onClick={onClose}
-                className="rounded-full p-2 text-muted-foreground hover:bg-muted"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              {/* Option 1: List Your Service */}
-              <Link
-                to={listSkillHref(user) as never}
-                onClick={onClose}
-                className="flex items-start gap-3 rounded-2xl border border-orange/30 bg-orange/5 p-4 transition hover:border-orange hover:bg-orange/10"
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange text-white shadow-sm shadow-orange/20">
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-base font-bold text-navy">
-                    List Your Service
-                  </p>
-                  <p className="text-xs text-foreground/75">
-                    Offer your services or promote your business on Tuungane.
-                  </p>
-                </div>
-                <ArrowRight className="mt-2 h-5 w-5 shrink-0 text-orange" />
-              </Link>
-
-              {/* Option 2: Post on Community Feed */}
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  if (!user) {
-                    window.location.assign("/login?tab=login&redirect=/feed");
-                    return;
-                  }
-                  setPostDialogOpen(true);
-                }}
-                className="flex w-full items-start gap-3 rounded-2xl border border-navy/20 bg-navy/[0.04] p-4 text-left transition hover:border-navy hover:bg-navy/[0.08] cursor-pointer"
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy text-white shadow-sm shadow-navy/20">
-                  <Newspaper className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-base font-bold text-navy">
-                    Post on Community Feed
-                  </p>
-                  <p className="text-xs text-foreground/75">
-                    Share updates, advertise, or connect with the Tuungane community.
-                  </p>
-                </div>
-                <ArrowRight className="mt-2 h-5 w-5 shrink-0 text-navy" />
-              </button>
-            </div>
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Create on Tuungane">
+      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-[rgba(11,31,58,0.45)] backdrop-blur-[2px] animate-in fade-in" />
+      <div className="relative flex w-full max-w-md flex-col gap-3 rounded-t-[28px] bg-background px-4 pb-[calc(34px+env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_40px_rgba(0,0,0,0.2)] animate-in slide-in-from-bottom-8 duration-300 sm:rounded-[28px] sm:pb-6">
+        <div className="mx-auto mb-1.5 h-[5px] w-9 rounded-full bg-[rgba(60,60,67,0.3)]" />
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="text-[13px] font-semibold text-orange-ink">What would you like to do?</div>
+            <h2 className="mt-0.5 text-[26px] font-bold tracking-[-0.02em] text-navy">Create on Tuungane</h2>
           </div>
+          <button onClick={onClose} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-full bg-[rgba(118,118,128,0.14)] text-muted-foreground">
+            <X className="h-4 w-4" strokeWidth={2.5} />
+          </button>
         </div>
-      )}
-
-      {/* Community Feed Post Creation Dialog */}
-      <AddTimelinePostDialog
-        open={postDialogOpen}
-        onClose={() => setPostDialogOpen(false)}
-        onPosted={() => {
-          queryClient.invalidateQueries({ queryKey: ["dashboard-data"] });
-          queryClient.invalidateQueries({ queryKey: ["community-updates"] });
-        }}
-      />
-    </>
+        <div className="tg-card overflow-hidden">
+          <Link to={listSkillHref(user) as never} onClick={onClose} className="tg-row p-4">
+            <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-orange text-white">
+              <Sparkles className="h-[22px] w-[22px]" />
+            </span>
+            <span className="flex-1">
+              <span className="block text-[17px] font-semibold text-navy">List your service</span>
+              <span className="block text-[14px] leading-snug text-muted-foreground">Offer your skills or promote your business.</span>
+            </span>
+            <ChevronRight className="h-[18px] w-[18px] text-[#A1A1AA]" />
+          </Link>
+        </div>
+        <p className="mt-0.5 text-center text-[13px] text-muted-foreground">Free to join · Basic use stays free</p>
+      </div>
+    </div>
   );
 }

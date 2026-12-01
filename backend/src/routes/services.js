@@ -16,7 +16,8 @@ import {
   createServiceMedia,
   updateServiceMedia,
   deleteServiceMedia,
-  unsetServiceMediaCover
+  unsetServiceMediaCover,
+  recordServiceView,
 } from '../controllers/services.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
 
@@ -29,6 +30,7 @@ router.get('/home-nearby', optionalAuth, getHomeNearby);
 router.get('/search', optionalAuth, searchServices);
 router.get('/category/:slug', optionalAuth, getCategoryServices);
 router.get('/detail/:id', optionalAuth, getServiceById);
+router.post('/:id/view', optionalAuth, recordServiceView);
 
 // Authenticated Routes
 router.use(requireAuth);

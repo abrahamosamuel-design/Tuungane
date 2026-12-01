@@ -1,38 +1,54 @@
+/**
+ * Marketplace views (redesign): Home, All services and Category pages,
+ * each with a mobile layout and a desktop directory layout.
+ */
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { apiClient } from "@/lib/api";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ShieldCheck,
   ChevronDown,
-  Filter,
-  ChevronRight,
   MapPin,
-  BadgeCheck,
-  Sparkles,
-  Wrench,
-  Building2,
-  Scissors,
-  Truck,
-  Car,
-  GraduationCap,
-  Camera,
-  ChefHat,
-  Laptop,
-  HeartPulse,
-  Sprout,
-  MoreHorizontal,
-  MessageCircle,
-  ArrowLeft,
+  Search,
   SlidersHorizontal,
+  Plus,
+  Wrench,
+  Sparkles,
+  Building2,
+  Scissors,
+  Truck,
+  Car,
+  GraduationCap,
+  Camera,
+  ChefHat,
+  Laptop,
+  HeartPulse,
+  Sprout,
+  MoreHorizontal,
 } from "lucide-react";
-import { EmptyState } from "@/components/EmptyState";
-import { ServiceCard } from "@/components/pages/services/ServiceCard";
-import { ServiceFilterSidebar, FilterState } from "@/components/pages/services/ServiceFilterSidebar";
-import { MobileSearchBar } from "@/components/MobileSearchBar";
-import { categories } from "@/data/categories";
-import type { PriceType } from "@/lib/price-guide";
+import { categories, getCategory } from "@/data/categories";
+import { useAuth } from "@/hooks/use-auth";
+import { useUserLocation } from "@/hooks/use-user-location";
+import { filterByRadius, sortByProximity } from "@/lib/location";
+import { listSkillHref } from "@/lib/cta";
+import { MessagesIconLink } from "@/components/Header";
+import { NotificationsBell } from "@/components/NotificationsBell";
+import { BackBar, Chip, ChipRow, EmptyCard, GroupList, SectionHeader, SkeletonBlock, Switch } from "@/components/tg";
+import {
+  FeatureHeroCard,
+  FeatureWideCard,
+  type Listing,
+  matchesCategory,
+  matchesSearch,
+  ServiceRowItem,
+  ServiceTile,
+  sortListings,
+  type SortKey,
+  SponsoredCard,
+  useListings,
+  useSavedServices,
+} from "@/components/tg/listings";
+import { cn } from "@/lib/utils";
 
-const iconMap: Record<string, any> = {
+export const CATEGORY_ICONS: Record<string, any> = {
   Wrench,
   Sparkles,
   Building2,
@@ -48,612 +64,484 @@ const iconMap: Record<string, any> = {
   MoreHorizontal,
 };
 
-const CATEGORY_ALIASES: Record<string, string[]> = {
-  "home-repair": ["home-repair", "household", "construction", "solar", "security"],
-  "cleaning": ["cleaning", "laundry"],
-  "real-estate": ["real-estate"],
-  "beauty": ["beauty", "fashion"],
-  "transport": ["transport", "automotive"],
-  "automotive": ["automotive"],
-  "education": ["education"],
-  "events": ["events"],
-  "food": ["food"],
-  "digital": ["digital", "business"],
-  "health": ["health"],
-  "agriculture": ["agriculture"],
-};
+/** Short label for chips (first part of the category name). */
+export function shortCategoryName(name: string) {
+  return name.split(/,|&/)[0].trim();
+}
 
-export type PProfile = {
-  id: string;
-  owner_id: string;
-  slug: string;
-  name: string;
-  profile_type: string;
-  bio: string;
-  avatar_url: string | null;
-  cover_url: string | null;
-  district: string | null;
-  town: string | null;
-  area: string | null;
-  verified: string;
-  is_featured: boolean;
-};
+const SORTS: { value: SortKey; label: string }[] = [
+  { value: "popular", label: "Most popular" },
+  { value: "recent", label: "Newly added" },
+  { value: "price_asc", label: "Price: low to high" },
+];
 
-export type ServiceRow = {
-  id: string;
-  profile_id: string;
-  title: string | null;
-  is_primary: boolean;
-  price_type: PriceType | null;
-  price_fixed_ugx: number | null;
-  price_min_ugx: number | null;
-  price_max_ugx: number | null;
-  price_currency: string | null;
-  category_slug?: string | null;
-  photos?: string[];
-  media_urls?: string[];
-};
+const RADII: { label: string; km: number | null }[] = [
+  { label: "2 km", km: 2 },
+  { label: "5 km", km: 5 },
+  { label: "10 km", km: 10 },
+  { label: "Any", km: null },
+];
 
-export function ServicesDirectoryView() {
+type Mode = "home" | "all" | "category";
+
+export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }: { mode?: Mode; categorySlug?: string } = {}) {
+  const { user } = useAuth();
   const location = useLocation();
   const nav = useNavigate();
-  const searchParams = useMemo(() => {
-    if (typeof window !== "undefined") {
-      return new URLSearchParams(window.location.search);
+  const { location: userLoc, requestBrowserLocation } = useUserLocation();
+  const search = (location.search || {}) as Record<string, string | undefined>;
+
+  const categorySlug = catProp || search.category || undefined;
+  const mode: Mode = categorySlug ? "category" : modeProp || "home";
+  const category = categorySlug ? getCategory(categorySlug) : undefined;
+
+  const { listings, loading, error } = useListings();
+  const saved = useSavedServices();
+
+  const [q, setQ] = useState(search.q || "");
+  const [sort, setSort] = useState<SortKey>("popular");
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [pricedOnly, setPricedOnly] = useState(false);
+  const [sub, setSub] = useState<string | null>(null);
+  const [chipCat, setChipCat] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [visible, setVisible] = useState(20);
+  const [suggestVisible, setSuggestVisible] = useState(10);
+
+  useEffect(() => {
+    if (search.q !== undefined) setQ(search.q || "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.q]);
+  useEffect(() => {
+    setSub(null);
+    setVisible(20);
+  }, [categorySlug]);
+
+  const locate = (l: Listing) => ({ district: l.profile.district, town: l.profile.town, area: l.profile.area });
+
+  const filtered = useMemo(() => {
+    let list = listings;
+    const activeCat = categorySlug || chipCat;
+    if (activeCat) list = list.filter((l) => matchesCategory(l, activeCat));
+    if (sub) {
+      const s = sub.toLowerCase();
+      list = list.filter((l) => (l.subcategory || "").toLowerCase() === s || l.title.toLowerCase().includes(s.replace(/s$/, "")));
     }
-    return new URLSearchParams();
-  }, [location.search]);
+    if (q.trim()) list = list.filter((l) => matchesSearch(l, q));
+    const where = (search.where || "").trim().toLowerCase();
+    if (where) list = list.filter((l) => `${l.location} ${l.profile.district || ""}`.toLowerCase().includes(where));
+    if (verifiedOnly) list = list.filter((l) => l.verified);
+    if (pricedOnly) list = list.filter((l) => !!l.price);
+    list = filterByRadius(list, userLoc, locate, radiusKm);
+    list = sortListings(list, sort);
+    if (sort === "popular" && userLoc) list = sortByProximity(list, userLoc, locate);
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, categorySlug, chipCat, sub, q, verifiedOnly, pricedOnly, radiusKm, sort, userLoc, mode, search.where]);
 
-  const initialQ = searchParams.get("q") || "";
-  const initialCategory = searchParams.get("category");
+  const near = useMemo(() => {
+    if (!userLoc) return listings;
+    const within = filterByRadius(listings, userLoc, locate, radiusKm ?? 10);
+    return sortByProximity(within.length ? within : listings, userLoc, locate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, userLoc, radiusKm]);
 
-  const [profiles, setProfiles] = useState<PProfile[]>([]);
-  const [servicesByProfile, setServicesByProfile] = useState<Record<string, ServiceRow[]>>({});
-  const [loading, setLoading] = useState(true);
+  const boosted = useMemo(() => filtered.filter((l) => l.boosted), [filtered]);
+  const locLabel = userLoc ? [userLoc.area || userLoc.town || userLoc.city, userLoc.district].filter(Boolean).join(", ") : "";
 
-  const [q, setQ] = useState(initialQ);
-  const [sortParam, setSortParam] = useState("highest_rated");
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-
-  const initialFilters: FilterState = {
-    verifiedOnly: false,
-    categories: initialCategory ? [initialCategory] : [],
-    region: "",
-    radiusKm: 25,
-    minPrice: "",
-    maxPrice: "",
-    minRating: 0,
+  const goSearch = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (mode === "home") nav({ to: "/services", search: { q: q.trim() } as never });
   };
-  const [filters, setFilters] = useState<FilterState>(initialFilters);
+  const openCategory = (slug: string) => nav({ to: "/categories/$slug", params: { slug } });
 
-  // Sync state if URL search query changes
-  useEffect(() => {
-    const urlQ = searchParams.get("q") || "";
-    const urlCategory = searchParams.get("category");
-    if (urlQ) setQ(urlQ);
-    if (urlCategory) {
-      setFilters((prev) => ({
-        ...prev,
-        categories: [urlCategory],
-      }));
-    }
-  }, [searchParams]);
+  /* ---------------- MOBILE ---------------- */
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        const res = await apiClient<{ data: { profiles: PProfile[]; services: ServiceRow[] } }>("/profiles/browse");
-        if (cancelled) return;
-        const list = res.data.profiles || [];
-        setProfiles(list);
-        if (list.length) {
-          const map: Record<string, ServiceRow[]> = {};
-          for (const row of res.data.services ?? []) {
-            (map[row.profile_id] ||= []).push(row);
-          }
-          setServicesByProfile(map);
-        }
-      } catch (err) {
-        console.error("Failed to load profiles:", err);
-      }
-      if (!cancelled) setLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const allListings = useMemo(() => {
-    const items: { key: string; profile: PProfile; service?: ServiceRow }[] = [];
-    for (const p of profiles) {
-      const svcs = servicesByProfile[p.id] ?? [];
-      if (svcs.length > 0) {
-        for (const s of svcs) {
-          items.push({ key: s.id, profile: p, service: s });
-        }
-      } else {
-        items.push({ key: p.id, profile: p, service: undefined });
-      }
-    }
-    return items;
-  }, [profiles, servicesByProfile]);
-
-  const filteredItems = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const minP = filters.minPrice ? parseInt(filters.minPrice) : 0;
-    const maxP = filters.maxPrice ? parseInt(filters.maxPrice) : Infinity;
-
-    return allListings.filter(({ profile: p, service: s }) => {
-      // Name/Bio or Service Title/Category search
-      if (term) {
-        const matchesNameOrBio =
-          p.name.toLowerCase().includes(term) || (p.bio || "").toLowerCase().includes(term);
-        const matchesService =
-          s &&
-          ((s.title || "").toLowerCase().includes(term) ||
-            (s.category_slug || "").toLowerCase().includes(term));
-        if (!matchesNameOrBio && !matchesService) {
-          return false;
-        }
-      }
-
-      // Verified Only
-      if (filters.verifiedOnly && p.verified !== "verified" && p.verified !== "featured") {
-        return false;
-      }
-
-      // Region
-      if (filters.region) {
-        const locString = [p.area, p.town, p.district].join(" ").toLowerCase();
-        if (!locString.includes(filters.region.toLowerCase())) return false;
-      }
-
-      // Categories
-      if (filters.categories.length > 0) {
-        const allowedSlugs = new Set<string>();
-        for (const cat of filters.categories) {
-          allowedSlugs.add(cat);
-          const aliases = CATEGORY_ALIASES[cat] || [];
-          aliases.forEach((a) => allowedSlugs.add(a));
-        }
-
-        const hasMatchingCat =
-          (s?.category_slug && allowedSlugs.has(s.category_slug)) ||
-          filters.categories.includes(p.profile_type);
-        if (!hasMatchingCat) return false;
-      }
-
-      // Price Range
-      if (minP > 0 || maxP < Infinity) {
-        if (!s) return false;
-        const price = s.price_fixed_ugx || s.price_min_ugx || 0;
-        if (price < minP || price > maxP) return false;
-      }
-
-      // Mock Rating
-      const mockRating = 4.8;
-      if (mockRating < filters.minRating) return false;
-
-      return true;
-    });
-  }, [allListings, q, filters]);
-
-  const isSearching =
-    q.length > 0 || filters.categories.length > 0 || filters.region.length > 0 || filters.verifiedOnly;
-  const [showAllCats, setShowAllCats] = useState(false);
-
-  return (
-    <div className="bg-muted/10 min-h-screen flex flex-col">
-      {/* SUBHEADER HERO STRIP */}
-      <section className="hidden md:block bg-white border-b border-border py-6">
-        <div className="max-w-7xl mx-auto px-4 md:px-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="inline-flex items-center gap-1 bg-green-50 text-green-700 border border-green-200 px-2 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider">
-                  <ShieldCheck className="w-3 h-3" /> Direct Verified Marketplace
-                </span>
-                <span className="text-muted-foreground text-xs font-medium">• Uganda</span>
-              </div>
-              <h1 className="text-2xl md:text-3xl font-bold text-navy tracking-tight">
-                Showing {filteredItems.length} verified services
-              </h1>
-            </div>
-
-            {/* Sort dropdown */}
-            <div className="flex items-center gap-3">
-              <label className="text-sm text-muted-foreground font-medium whitespace-nowrap">Sort By:</label>
-              <div className="relative min-w-[180px]">
-                <select
-                  className="w-full appearance-none bg-muted/30 border border-border rounded-xl px-3.5 py-2 pr-8 text-sm font-semibold text-navy focus:outline-none focus:ring-2 focus:ring-orange/20 focus:border-orange cursor-pointer transition-all"
-                  value={sortParam}
-                  onChange={(e) => setSortParam(e.target.value)}
-                >
-                  <option value="highest_rated">Highest Rated (4.8+)</option>
-                  <option value="popular">Most Popular</option>
-                  <option value="recent">Newly Added</option>
-                  <option value="price_asc">Price: Low to High</option>
-                </select>
-                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-
-          {/* Discovery Quick Tags */}
-          <div className="flex items-center gap-2 overflow-x-auto pt-4 pb-1 scrollbar-none">
-            <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider whitespace-nowrap mr-1">
-              Popular:
-            </span>
-            {["Solar Installation", "Graphic Design", "Web Development", "Catering", "Logistics & Moving"].map(
-              (tag) => (
-                <button
-                  key={tag}
-                  onClick={() => setQ(tag)}
-                  className="inline-flex items-center px-3 py-1 bg-muted/30 hover:bg-orange/10 text-navy text-xs font-medium rounded-full border border-border hover:border-orange/50 transition-all whitespace-nowrap"
-                >
-                  {tag}
-                </button>
-              )
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* MAIN VIEWPORT */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-0 py-0 md:px-6 md:py-8">
-        {/* MOBILE DEFAULT: CATEGORIES LIST */}
-        <div className={`md:hidden ${isSearching ? "hidden" : "block"}`}>
-          <MobileSearchBar
-            placeholder="What service do you need?"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-
-          {/* Popular Services (Horizontal Scroll) */}
-          {filteredItems.length > 0 && (
-            <div className="pt-2 pb-4">
-              <div className="flex items-center justify-between px-6 mb-4 mt-4">
-                <h2 className="font-display text-xl font-bold text-navy">Popular services</h2>
-              </div>
-              <div className="flex overflow-x-auto pb-4 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                <div className="w-6 shrink-0" />
-                {filteredItems.slice(0, 4).map(({ key, profile: p, service: primary }, idx) => {
-                  return (
-                    <div key={key} className={`w-[240px] shrink-0 snap-start ${idx !== 3 ? "mr-4" : ""}`}>
-                      <ProviderCardListMobile
-                        id={primary?.id || p.id}
-                        profileSlug={p.slug}
-                        coverUrl={
-                          primary?.photos?.[0] ||
-                          (primary?.media_urls && primary?.media_urls[0]) ||
-                          p.cover_url ||
-                          null
-                        }
-                        category={primary?.category_slug || p.profile_type}
-                        providerName={primary?.title || p.name}
-                        isVerified={p.verified === "verified" || p.verified === "featured"}
-                        locationName={[p.area, p.town].filter(Boolean).join(", ") || p.district || "Uganda"}
-                      />
-                    </div>
-                  );
-                })}
-                <div className="w-6 shrink-0" />
-              </div>
-            </div>
-          )}
-
-        </div>
-
-        {/* Mobile Top Bar (When searching or category open) */}
-        <div className={`lg:hidden mb-3 flex gap-2 ${!isSearching ? "hidden" : "flex"} items-center px-4 w-full`}>
-          {filters.categories.length > 0 && (
-            <button
-              onClick={() => {
-                setFilters((prev) => ({ ...prev, categories: [] }));
-                setQ("");
-                nav({ to: "/categories" });
-              }}
-              aria-label="Back to Categories"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-white text-navy shadow-xs hover:border-orange hover:text-orange active:scale-95 transition-all cursor-pointer"
-            >
-              <ArrowLeft className="h-5 w-5" />
+  const mobileHome = () => {
+    const hero = near.find((l) => l.boosted) || near[0];
+    const popular = filtered.filter((l) => l !== hero).slice(0, 3);
+    const used = new Set([hero?.key, ...popular.map((p) => p.key)]);
+    const sponsored = boosted.filter((l) => !used.has(l.key)).slice(0, 8);
+    sponsored.forEach((s) => used.add(s.key));
+    const allSuggested = sortByProximity(filtered.filter((l) => !used.has(l.key)), userLoc, locate);
+    const suggested = allSuggested.slice(0, suggestVisible);
+    return (
+      <div className="md:hidden">
+        <div className="flex flex-col gap-3.5 px-4 pt-5">
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={() => requestBrowserLocation()} className="flex items-center gap-1 text-[13px] font-semibold text-muted-foreground">
+              <MapPin className="h-4 w-4 text-orange" />
+              {locLabel || "Set your location"}
+              <ChevronDown className="h-3.5 w-3.5" />
             </button>
-          )}
-          <div className="flex-1 min-w-0">
-            <MobileSearchBar
-              className="px-0 py-0 bg-transparent w-full"
-              placeholder={filters.categories.length > 0 ? "Search in this category..." : "What service do you need?"}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-            aria-label="Filters"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-white text-navy shadow-xs hover:border-orange hover:text-orange active:scale-95 transition-all cursor-pointer"
-          >
-            <SlidersHorizontal className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start px-4 md:px-0 pb-12 md:pb-0">
-          {/* Mobile Provider List Header */}
-          <div className="md:hidden">
-            {filters.categories.length > 0 ? (
-              <div className="flex items-center justify-between gap-2 mb-3 bg-white p-3 rounded-2xl border border-border/40 shadow-xs">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-semibold text-muted-foreground">Category:</span>
-                  {filters.categories.map((catSlug) => {
-                    const matchedCat = categories.find((c) => c.slug === catSlug);
-                    return (
-                      <span
-                        key={catSlug}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-orange/10 border border-orange/30 px-3 py-1 text-xs font-bold text-orange"
-                      >
-                        {matchedCat?.name || catSlug}
-                        <button
-                          onClick={() => {
-                            setFilters((prev) => ({
-                              ...prev,
-                              categories: prev.categories.filter((c) => c !== catSlug),
-                            }));
-                            window.history.replaceState({}, "", window.location.pathname);
-                          }}
-                          className="hover:text-navy cursor-pointer ml-1"
-                        >
-                          ✕
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-                <button
-                  onClick={() => {
-                    setFilters(initialFilters);
-                    setQ("");
-                    window.history.replaceState({}, "", window.location.pathname);
-                  }}
-                  className="text-xs font-bold text-orange hover:underline shrink-0"
-                >
-                  Clear all
-                </button>
+            {user ? (
+              <div className="flex gap-2">
+                <MessagesIconLink />
+                <NotificationsBell />
               </div>
-            ) : !isSearching ? (
-              <h2 className="font-display text-xl font-bold text-navy pt-2">Service providers on Tuungane</h2>
             ) : null}
           </div>
+          <h1 className="tg-title">
+            Find trusted
+            <br />
+            help nearby
+          </h1>
+          <form onSubmit={goSearch} className="tg-search" role="search">
+            <Search className="h-[18px] w-[18px]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Plumber, tutor, cleaner…" aria-label="Search services" />
+          </form>
+        </div>
+        <ChipRow className="pt-3.5">
+          <Chip active onClick={() => nav({ to: "/services" })}>All</Chip>
+          {categories.slice(0, 6).map((c) => (
+            <Chip key={c.slug} onClick={() => openCategory(c.slug)}>
+              {shortCategoryName(c.name)}
+            </Chip>
+          ))}
+        </ChipRow>
 
-          {/* LEFT FILTER PANEL (col-span-3) */}
-          <div className={`lg:col-span-3 ${isMobileFilterOpen ? "block" : "hidden lg:block"}`}>
-            {/* Desktop Search (hidden on mobile) */}
-            <div className="hidden lg:block mb-4">
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by name, skill, or service"
-                className="w-full rounded-xl border border-border bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange/20 focus:border-orange transition-all"
-              />
-            </div>
-            <ServiceFilterSidebar
-              filters={filters}
-              setFilters={setFilters}
-              onReset={() => setFilters(initialFilters)}
-            />
+        {loading ? (
+          <div className="space-y-3 px-4 pt-6">
+            <SkeletonBlock className="h-[188px]" />
+            <SkeletonBlock className="h-[200px]" />
           </div>
-
-          {/* MAIN CONTENT: SERVICE CARD GRID (col-span-9) */}
-          <section className="lg:col-span-9">
-            {filters.categories.length > 0 && (
-              <div className="hidden lg:flex items-center justify-between mb-5 bg-white border border-border/40 rounded-2xl p-4 shadow-xs">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-navy">Active Category:</span>
-                  {filters.categories.map((catSlug) => {
-                    const matchedCat = categories.find((c) => c.slug === catSlug);
-                    return (
-                      <span
-                        key={catSlug}
-                        className="inline-flex items-center gap-2 rounded-full bg-orange text-white px-3.5 py-1 text-xs font-bold shadow-xs"
-                      >
-                        {matchedCat?.name || catSlug}
-                        <button
-                          onClick={() => {
-                            setFilters((prev) => ({
-                              ...prev,
-                              categories: prev.categories.filter((c) => c !== catSlug),
-                            }));
-                            window.history.replaceState({}, "", window.location.pathname);
-                          }}
-                          className="hover:opacity-80 cursor-pointer ml-1"
-                        >
-                          ✕
-                        </button>
-                      </span>
-                    );
-                  })}
+        ) : error ? (
+          <div className="px-4 pt-6"><EmptyCard title="Couldn’t load services" sub={error} /></div>
+        ) : listings.length === 0 ? (
+          <div className="px-4 pt-6">
+            <EmptyCard title="No services yet" sub="Be the first to list a service in your area." action={<Link to={listSkillHref(user) as never} className="tg-btn h-11 text-[15px]">List your service</Link>} />
+          </div>
+        ) : (
+          <>
+            {hero ? (
+              <>
+                <div className="flex items-baseline justify-between px-4 pb-2.5 pt-5">
+                  <h2 className="tg-h2">Near you</h2>
+                  <span className="flex items-center gap-1.5 text-[15px] font-medium">
+                    {userLoc ? <span className="tg-pill bg-orange-soft text-[13px] font-semibold text-[#9A3412]">Within {radiusKm ?? 10} km</span> : null}
+                    <Link to="/services" className="text-orange-ink">See all</Link>
+                  </span>
                 </div>
-                <button
-                  onClick={() => {
-                    setFilters(initialFilters);
-                    setQ("");
-                    window.history.replaceState({}, "", window.location.pathname);
-                  }}
-                  className="text-xs font-bold text-orange hover:underline cursor-pointer"
-                >
-                  Clear filter
-                </button>
+                <div className="px-4"><FeatureHeroCard l={hero} /></div>
+              </>
+            ) : null}
+
+            {popular.length ? (
+              <>
+                <SectionHeader title="Popular services" action={{ label: "See all", to: "/services" }} className="pt-6" />
+                <div className="px-4">
+                  <GroupList>{popular.map((l) => <ServiceRowItem key={l.key} l={l} />)}</GroupList>
+                </div>
+              </>
+            ) : null}
+
+            {sponsored.length ? (
+              <>
+                <SectionHeader title="Sponsored" sub="Boosted listings from providers near you" action={{ label: "See all", to: "/services" }} className="pt-6" />
+                <div className="scrollbar-none flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scroll-padding-left:16px]">
+                  {sponsored.map((l) => <SponsoredCard key={l.key} l={l} />)}
+                </div>
+              </>
+            ) : null}
+
+            {suggested.length ? (
+              <>
+                <SectionHeader title="Suggested for you" sub="Based on your area and recent searches" action={{ label: "See all", to: "/services" }} className="pt-6" />
+                <div className="grid grid-cols-2 gap-3 px-4">
+                  {suggested.map((l) => <ServiceTile key={l.key} l={l} saved={saved.has(l.serviceId)} onToggleSave={() => saved.toggle(l.serviceId)} />)}
+                </div>
+                {allSuggested.length > suggestVisible ? (
+                  <AutoLoadMore onLoad={() => setSuggestVisible((v) => v + 10)} />
+                ) : null}
+              </>
+            ) : null}
+          </>
+        )}
+        <div className="h-6" />
+      </div>
+    );
+  };
+
+  const subcats = category?.subcategories || [];
+  const CatIcon = category ? CATEGORY_ICONS[category.icon] || MoreHorizontal : MoreHorizontal;
+
+  const mobileList = () => (
+    <div className="md:hidden">
+      {mode === "category" ? (
+        <>
+          <BackBar to="/categories" label="Categories" />
+          <div className="flex items-center gap-3.5 px-4 pt-2">
+            <span className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[18px] bg-orange-soft text-orange-ink">
+              <CatIcon className="h-7 w-7" />
+            </span>
+            <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.022em] text-navy">{category?.name || "Category"}</h1>
+          </div>
+          {category?.blurb ? <p className="mx-4 mt-2.5 text-[15px] leading-relaxed text-[#3A3F47]">{category.blurb}</p> : null}
+          <div className="px-4 pt-3">
+            <div className="tg-search">
+              <Search className="h-[18px] w-[18px]" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search in this category" aria-label="Search in this category" />
+            </div>
+          </div>
+          <ChipRow className="pt-3.5">
+            <Chip active={!sub} onClick={() => setSub(null)}>All</Chip>
+            {subcats.map((s) => (
+              <Chip key={s} active={sub === s} onClick={() => setSub(sub === s ? null : s)}>{s}</Chip>
+            ))}
+          </ChipRow>
+        </>
+      ) : (
+        <>
+          <BackBar to="/" label="Home" />
+          <div className="flex flex-col gap-3 px-4 pt-0.5">
+            <h1 className="tg-title">All services</h1>
+            <div className="tg-search">
+              <Search className="h-[18px] w-[18px]" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search services or providers" aria-label="Search services" />
+            </div>
+          </div>
+          <ChipRow className="pt-3.5">
+            <Chip active={!chipCat} onClick={() => setChipCat(null)}>All</Chip>
+            {categories.map((c) => (
+              <Chip key={c.slug} active={chipCat === c.slug} onClick={() => setChipCat(chipCat === c.slug ? null : c.slug)}>
+                {shortCategoryName(c.name)}
+              </Chip>
+            ))}
+          </ChipRow>
+        </>
+      )}
+
+      <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-4">
+        <span className="truncate text-[14px] text-muted-foreground">
+          {loading ? "Loading…" : `${filtered.length} ${filtered.length === 1 ? "service" : "services"}${locLabel && radiusKm ? ` near ${locLabel.split(",")[0]}` : ""}`}
+        </span>
+        <div className="flex shrink-0 gap-2">
+          <label className="relative">
+            <span className="sr-only">Sort by</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+              className="h-8 appearance-none rounded-full bg-white pl-3 pr-7 text-[13px] font-semibold text-navy shadow-[0_0_0_0.5px_rgba(60,60,67,0.18)]"
+            >
+              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-navy" />
+          </label>
+          <button
+            type="button"
+            aria-label="Filters"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={cn("flex h-8 w-8 items-center justify-center rounded-full bg-white text-navy shadow-[0_0_0_0.5px_rgba(60,60,67,0.18)]", filtersOpen && "bg-navy text-white")}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      {filtersOpen ? <div className="px-4 pb-3">{FilterPanel()}</div> : null}
+
+      <div className="px-4">
+        {loading ? (
+          <div className="grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <SkeletonBlock key={i} className="h-[210px]" />)}</div>
+        ) : filtered.length === 0 ? (
+          <EmptyCard title="No services match" sub="Try another search or clear your filters." action={<button className="tg-btn-2 h-10 text-[15px]" onClick={clearFilters}>Clear filters</button>} />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              {filtered.slice(0, visible).map((l) => (
+                <ServiceTile key={l.key} l={l} saved={saved.has(l.serviceId)} onToggleSave={() => saved.toggle(l.serviceId)} />
+              ))}
+            </div>
+            {filtered.length > visible ? (
+              <button type="button" className="tg-btn-2 mt-3.5 w-full" onClick={() => setVisible((v) => v + 20)}>Load more services</button>
+            ) : null}
+          </>
+        )}
+      </div>
+      <div className="h-6" />
+    </div>
+  );
+
+  function clearFilters() {
+    setQ("");
+    setSub(null);
+    setChipCat(null);
+    setVerifiedOnly(false);
+    setPricedOnly(false);
+    setRadiusKm(null);
+  }
+
+  /* ---------------- SHARED FILTERS ---------------- */
+
+  function FilterPanel() {
+    return (
+      <div className="flex flex-col gap-3.5">
+        <div className="tg-card p-4">
+          <div className="text-[13px] font-bold uppercase tracking-[0.04em] text-muted-foreground">Distance</div>
+          <div className="mt-2.5 grid grid-cols-4 gap-1 rounded-[10px] bg-[rgba(118,118,128,0.12)] p-0.5" role="radiogroup" aria-label="Distance">
+            {RADII.map((r) => (
+              <button
+                key={r.label}
+                type="button"
+                role="radio"
+                aria-checked={radiusKm === r.km}
+                onClick={() => setRadiusKm(r.km)}
+                className={cn("h-[30px] rounded-lg text-[13px]", radiusKm === r.km ? "bg-white font-semibold shadow-[0_2px_6px_rgba(0,0,0,0.08)]" : "")}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          {!userLoc ? (
+            <button type="button" onClick={() => requestBrowserLocation()} className="mt-2 text-[13px] font-semibold text-orange-ink">
+              Use my location
+            </button>
+          ) : null}
+        </div>
+        <div className="tg-card py-2">
+          <div className="px-4 py-2 text-[13px] font-bold uppercase tracking-[0.04em] text-muted-foreground">Filters</div>
+          <div className="tg-row py-2.5">
+            <span className="flex-1 text-[15px]">Verified providers only</span>
+            <Switch checked={verifiedOnly} onChange={setVerifiedOnly} label="Verified providers only" />
+          </div>
+          <div className="tg-sep ml-4" />
+          <div className="tg-row py-2.5">
+            <span className="flex-1 text-[15px]">Shows a price</span>
+            <Switch checked={pricedOnly} onChange={setPricedOnly} label="Shows a price" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- DESKTOP ---------------- */
+
+  const desktop = () => {
+    const featured = mode === "home" ? filtered.find((l) => l.boosted) || filtered[0] : undefined;
+    const grid = filtered.filter((l) => l !== featured);
+    const activeChip = categorySlug || chipCat;
+    return (
+      <main className="mx-auto hidden w-full max-w-[1320px] px-6 pb-16 pt-8 md:block">
+        {mode === "category" ? (
+          <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-[14px] text-muted-foreground">
+            <Link to="/services" className="text-orange-ink">Services</Link>›<Link to="/categories" className="text-orange-ink">Categories</Link>›<span>{category?.name}</span>
+          </nav>
+        ) : null}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            {locLabel ? (
+              <div className="flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground">
+                <MapPin className="h-4 w-4 text-orange" />
+                {locLabel}
               </div>
-            )}
+            ) : null}
+            <h1 className="mt-1.5 text-[44px] font-bold leading-[1.04] tracking-[-0.03em] text-navy">
+              {mode === "category" ? category?.name || "Category" : mode === "all" ? "All services" : "Find trusted help nearby"}
+            </h1>
+            <p className="mt-2 text-[17px] text-muted-foreground">
+              {mode === "category" ? category?.blurb : "Verified providers for home repair, cleaning, beauty, transport and more."}
+            </p>
+          </div>
+          <label className="flex h-10 items-center gap-2 rounded-xl bg-white px-3 text-[14px] text-muted-foreground shadow-[0_0_0_0.5px_rgba(60,60,67,0.2)]">
+            Sort by
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="bg-transparent text-[14px] font-semibold text-navy outline-none">
+              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div className="mt-6 flex flex-wrap gap-2">
+          {mode === "category" ? (
+            <>
+              <Chip active={!sub} onClick={() => setSub(null)}>All</Chip>
+              {subcats.map((s) => <Chip key={s} active={sub === s} onClick={() => setSub(sub === s ? null : s)}>{s}</Chip>)}
+            </>
+          ) : (
+            <>
+              <Chip active={!activeChip} onClick={() => setChipCat(null)}>All</Chip>
+              {categories.slice(0, 12).map((c) => (
+                <Chip key={c.slug} active={activeChip === c.slug} onClick={() => (mode === "home" ? openCategory(c.slug) : setChipCat(chipCat === c.slug ? null : c.slug))}>
+                  {shortCategoryName(c.name)}
+                </Chip>
+              ))}
+            </>
+          )}
+        </div>
+
+        <div className="mt-7 flex flex-wrap items-start gap-7">
+          <aside className="flex max-w-[280px] flex-[1_1_240px] flex-col gap-3.5">
+            <div className="tg-search bg-white shadow-[0_0_0_0.5px_rgba(60,60,67,0.2)]">
+              <Search className="h-[18px] w-[18px]" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or skill" aria-label="Search" className="!text-[15px]" />
+            </div>
+            {FilterPanel()}
+            <div className="rounded-2xl bg-navy p-[18px] text-white">
+              <div className="text-[18px] font-bold tracking-[-0.01em]">Have a skill?</div>
+              <p className="mb-3.5 mt-1.5 text-[14px] leading-relaxed text-white/80">List your service free and get matched with requests near you.</p>
+              <Link to={listSkillHref(user) as never} className="tg-btn h-10 w-full text-[15px]">
+                <Plus className="h-4 w-4" /> List your service
+              </Link>
+            </div>
+          </aside>
+
+          <section className="min-w-0 flex-[999_1_560px]">
             {loading ? (
-              <p className="text-sm text-muted-foreground">Loading services...</p>
-            ) : filteredItems.length === 0 ? (
-              <EmptyState
-                title="No services match your search"
-                description="Try a different search term or clear your filters."
-                action={{
-                  label: "Clear filters",
-                  onClick: () => {
-                    setQ("");
-                    setFilters(initialFilters);
-                  },
-                }}
-              />
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5">{[0, 1, 2, 3, 4, 5].map((i) => <SkeletonBlock key={i} className="h-[280px]" />)}</div>
+            ) : error ? (
+              <EmptyCard title="Couldn’t load services" sub={error} />
+            ) : filtered.length === 0 ? (
+              <EmptyCard title="No services match your search" sub="Try a different term or clear your filters." action={<button className="tg-btn-2 h-10 text-[15px]" onClick={clearFilters}>Clear filters</button>} />
             ) : (
               <>
-                {/* Desktop View */}
-                <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {filteredItems.map(({ key, profile: p, service: primary }) => {
-                    const mockDistance = Math.random() * 10 + 1;
-                    const mockRating = 4.8;
-                    const mockReviews = Math.floor(Math.random() * 100) + 5;
-
-                    return (
-                      <ServiceCard
-                        key={key}
-                        id={primary?.id || p.id}
-                        profileSlug={p.slug}
-                        coverUrl={
-                          primary?.photos?.[0] ||
-                          (primary?.media_urls && primary?.media_urls[0]) ||
-                          p.cover_url ||
-                          p.avatar_url ||
-                          null
-                        }
-                        category={primary?.category_slug || p.profile_type}
-                        distanceKm={mockDistance}
-                        avatarUrl={p.avatar_url}
-                        providerName={p.name}
-                        isVerified={p.verified === "verified" || p.verified === "featured"}
-                        providerSubtitle={
-                          p.bio
-                            ? p.bio.length > 40
-                              ? p.bio.substring(0, 40) + "..."
-                              : p.bio
-                            : undefined
-                        }
-                        title={primary?.title || `${p.name}'s Services`}
-                        rating={mockRating}
-                        reviewCount={mockReviews}
-                        locationName={[p.area, p.town].filter(Boolean).join(", ") || p.district || "Uganda"}
-                        priceAmount={primary?.price_fixed_ugx || primary?.price_min_ugx}
-                        priceCurrency="UGX"
-                        priceUnit={primary?.price_type === "hourly" ? "/ hr" : undefined}
-                      />
-                    );
-                  })}
+                {featured ? <FeatureWideCard l={featured} /> : null}
+                <div className="mb-3.5 mt-8 flex items-baseline justify-between first:mt-0">
+                  <h2 className="text-[26px] font-bold tracking-[-0.02em] text-navy">{mode === "home" ? "Popular services" : `${filtered.length} services`}</h2>
+                  {radiusKm && userLoc ? <span className="text-[15px] text-muted-foreground">Showing results within {radiusKm} km</span> : null}
                 </div>
-
-                {/* Mobile View */}
-                <div className="grid md:hidden grid-cols-2 gap-3">
-                  {filteredItems.map(({ key, profile: p, service: primary }) => {
-                    return (
-                      <ProviderCardListMobile
-                        key={key}
-                        id={primary?.id || p.id}
-                        profileSlug={p.slug}
-                        coverUrl={
-                          primary?.photos?.[0] ||
-                          (primary?.media_urls && primary?.media_urls[0]) ||
-                          p.cover_url ||
-                          p.avatar_url ||
-                          null
-                        }
-                        category={primary?.category_slug || p.profile_type}
-                        providerName={primary?.title || p.name}
-                        isVerified={p.verified === "verified" || p.verified === "featured"}
-                        locationName={[p.area, p.town].filter(Boolean).join(", ") || p.district || "Uganda"}
-                      />
-                    );
-                  })}
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5">
+                  {grid.slice(0, visible).map((l) => (
+                    <ServiceTile key={l.key} l={l} saved={saved.has(l.serviceId)} onToggleSave={() => saved.toggle(l.serviceId)} />
+                  ))}
                 </div>
+                {grid.length > visible ? (
+                  <div className="mt-6 flex justify-center">
+                    <button type="button" className="tg-btn-2" onClick={() => setVisible((v) => v + 24)}>Load more services</button>
+                  </div>
+                ) : null}
               </>
             )}
           </section>
         </div>
       </main>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {mode === "home" ? mobileHome() : mobileList()}
+      {desktop()}
     </div>
   );
 }
 
-export function ProviderCardListMobile({
-  id,
-  profileSlug,
-  coverUrl,
-  category,
-  providerName,
-  isVerified,
-  locationName,
-}: {
-  id: string;
-  profileSlug: string;
-  coverUrl?: string | null;
-  category: string;
-  providerName: string;
-  isVerified: boolean;
-  locationName: string;
-}) {
-  const [imgError, setImgError] = useState(false);
-
+/** Loads the next batch automatically when it scrolls into view; the button is a fallback. */
+function AutoLoadMore({ onLoad }: { onLoad: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const cb = useRef(onLoad);
+  cb.current = onLoad;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) cb.current();
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  });
   return (
-    <div className="group flex flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_4px_20px_rgb(0,0,0,0.06)] border border-border/40 relative h-full">
-      <Link to="/service/$id" params={{ id: id }} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted block">
-        {coverUrl && !imgError ? (
-          <img
-            src={coverUrl}
-            alt={providerName}
-            className="absolute inset-0 h-full w-full object-cover"
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-surface absolute inset-0">
-            <span className="font-display text-3xl font-bold uppercase text-muted-foreground/30">
-              {providerName.substring(0, 2)}
-            </span>
-          </div>
-        )}
-        {isVerified && (
-          <div className="absolute top-2 right-2 flex items-center justify-center rounded-full bg-white/95 p-1.5 shadow-sm backdrop-blur-sm">
-            <BadgeCheck className="h-3.5 w-3.5 text-green-600" />
-          </div>
-        )}
-      </Link>
-      <div className="p-2 flex flex-col flex-1">
-        <div className="flex items-start justify-between gap-1">
-          <Link
-            to="/service/$id"
-            params={{ id: id }}
-            className="font-display text-[16px] font-bold leading-tight text-[#1A1A1A] line-clamp-1 block tracking-tight hover:text-orange transition-colors"
-          >
-            {providerName}
-          </Link>
-        </div>
-        <p className="text-[12px] font-medium text-[#8F8F8F] line-clamp-1">{category || "Service"}</p>
-        <div className="mt-1 flex items-center gap-2 text-[11px] font-bold text-[#4A4A4A] truncate">
-          <div className="flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-[#8F8F8F] shrink-0" />
-            <span className="truncate">{locationName || "Uganda"}</span>
-          </div>
-        </div>
-        <div className="mt-auto pt-2.5 flex items-center gap-1.5">
-          <Link
-            to="/service/$id"
-            params={{ id: id }}
-            className="flex h-[36px] flex-1 items-center justify-center rounded-[8px] bg-orange text-[12.5px] font-bold text-white hover:brightness-110 transition-all shadow-[0_4px_12px_rgba(249,115,22,0.3)]"
-          >
-            View details
-          </Link>
-          <div
-            role="button"
-            onClick={(e) => {
-              e.preventDefault();
-            }}
-            className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[8px] border border-orange/20 bg-orange/5 text-orange hover:bg-orange/10 transition-colors cursor-pointer"
-          >
-            <MessageCircle className="h-4 w-4 pointer-events-none" />
-          </div>
-        </div>
-      </div>
+    <div ref={ref} className="px-4 pt-3.5">
+      <button type="button" className="tg-btn-2 w-full" onClick={() => cb.current()}>Load more services</button>
     </div>
   );
 }

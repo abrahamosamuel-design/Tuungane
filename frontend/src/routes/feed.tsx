@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 
 export const Route = createFileRoute("/feed")({
+  staticData: { hideHeaderOnMobile: true },
   head: () => ({
     meta: [
       { title: "Community Feed — Tuungane" },

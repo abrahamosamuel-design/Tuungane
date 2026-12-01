@@ -621,7 +621,13 @@ export const getPrivacySettings = async (req, res) => {
 export const updatePrivacySettings = async (req, res) => {
   try {
     const userId = req.user.id;
-    const patch = req.body;
+    // Only allow known fields with known values (prevents writing other users' rows)
+    const PHONE = ['allow_calls', 'messages_first', 'logged_in_only', 'hidden'];
+    const POLICY = ['after_request', 'after_accept', 'after_selected', 'never'];
+    const patch = {};
+    if (PHONE.includes(req.body?.phone_visibility)) patch.phone_visibility = req.body.phone_visibility;
+    if (POLICY.includes(req.body?.contact_reveal_policy)) patch.contact_reveal_policy = req.body.contact_reveal_policy;
+    if (Object.keys(patch).length === 0) return res.status(400).json({ error: 'Nothing to update' });
     const { data, error } = await supabaseAdmin
       .from('provider_privacy_settings')
       .upsert({ user_id: userId, ...patch }, { onConflict: "user_id" })
@@ -726,7 +732,7 @@ export const createBusinessProfile = async (req, res) => {
 export const createPublicProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { name, category_slug, subcategory, district, town, bio, promo_plan, price, price_unit, images, attach_to } = req.body;
+    const { name, category_slug, subcategory, district, town, bio, promo_plan, price, price_unit, packages, images, attach_to } = req.body;
     const supabaseUser = getSupabaseUserClient(req);
 
     let profileId = null;
@@ -761,6 +767,29 @@ export const createPublicProfile = async (req, res) => {
       }
     }
 
+    const cleanPackages = Array.isArray(packages)
+      ? packages
+          .map((p) => ({
+            details: String(p?.details || "").trim(),
+            price: Number(p?.price) || 0,
+          }))
+          .filter((p) => p.details.length > 0 || p.price > 0)
+      : [];
+
+    const pkgPrices = cleanPackages.map((p) => p.price).filter((n) => n > 0);
+    const minPkgPrice = pkgPrices.length > 0 ? Math.min(...pkgPrices) : (price ? parseInt(price) : null);
+    const maxPkgPrice = pkgPrices.length > 0 ? Math.max(...pkgPrices) : minPkgPrice;
+
+    const resolvedPriceType =
+      cleanPackages.length > 0
+        ? (maxPkgPrice && minPkgPrice && maxPkgPrice > minPkgPrice ? "starting_from" : "fixed")
+        : (price_unit === "contact" ? null : (price_unit || minPkgPrice ? "fixed" : null));
+
+    const resolvedPriceNote =
+      cleanPackages.length > 0
+        ? JSON.stringify(cleanPackages)
+        : ((price_unit && price_unit !== "contact") ? price_unit : null);
+
     // Create the service
     const servicePayload = {
       profile_id: profileId,
@@ -772,10 +801,12 @@ export const createPublicProfile = async (req, res) => {
       district: district || null,
       town: town || null,
       active: true,
-      price_type: price_unit === "contact" ? null : (price_unit ? "fixed" : null),
-      price_fixed_ugx: price ? parseInt(price) : null,
+      price_type: resolvedPriceType,
+      price_fixed_ugx: minPkgPrice,
+      price_min_ugx: minPkgPrice,
+      price_max_ugx: maxPkgPrice,
       price_currency: "UGX",
-      price_note: (price_unit && price_unit !== "contact") ? price_unit : null,
+      price_note: resolvedPriceNote,
       photos: images && Array.isArray(images) ? images : [],
     };
 

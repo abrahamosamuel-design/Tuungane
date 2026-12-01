@@ -51,7 +51,28 @@ export function PriceGuideCard({
             {main}
           </p>
           {guide?.price_note ? (
-            <p className="mt-1 text-xs text-muted-foreground">{guide.price_note}</p>
+            (() => {
+              if (guide.price_note.trim().startsWith("[")) {
+                try {
+                  const pkgs = JSON.parse(guide.price_note);
+                  if (Array.isArray(pkgs) && pkgs.length > 0) {
+                    return (
+                      <div className="mt-2 space-y-1.5">
+                        {pkgs.map((pkg: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs">
+                            <span className="text-navy font-medium">{pkg.details}</span>
+                            <span className="font-bold text-orange shrink-0">UGX {Number(pkg.price || 0).toLocaleString()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }
+                } catch {
+                  // fallback
+                }
+              }
+              return <p className="mt-1 text-xs text-muted-foreground">{guide.price_note}</p>;
+            })()
           ) : (
             <p className="mt-1 text-xs text-muted-foreground">{DISCLAIMER}</p>
           )}

@@ -316,7 +316,19 @@ export const getServiceById = async (req, res) => {
       });
     }
 
-    const responseData = { data: { ...service, media: media || [], reviews, rating, reviewCount, timeline_posts: enrichedPosts } };
+    let parsedPackages = [];
+    if (service.price_note && typeof service.price_note === 'string' && service.price_note.trim().startsWith('[')) {
+      try {
+        const arr = JSON.parse(service.price_note);
+        if (Array.isArray(arr)) {
+          parsedPackages = arr.filter(p => p && (p.details || p.price));
+        }
+      } catch (e) {
+        // Ignore parse error
+      }
+    }
+
+    const responseData = { data: { ...service, packages: parsedPackages, media: media || [], reviews, rating, reviewCount, timeline_posts: enrichedPosts } };
     apiCache.set(cacheKey, responseData, 60); // Cache for 60 seconds
     res.json(responseData);
   } catch (err) {
@@ -362,6 +374,41 @@ export const getMyServices = async (req, res) => {
       personalProfile = pp;
     }
     
+    // Per-service stats: contacts, completed jobs, active boost expiry (best-effort)
+    const serviceIds = userServices.map(s => s.id);
+    const contactCounts = {};
+    const boostExpiry = {};
+    let completedBookings = [];
+    if (serviceIds.length > 0) {
+      try {
+        const { data: logs } = await supabaseAdmin
+          .from('contact_logs')
+          .select('service_id')
+          .in('service_id', serviceIds);
+        (logs || []).forEach(l => { contactCounts[l.service_id] = (contactCounts[l.service_id] || 0) + 1; });
+      } catch (e) { /* stats are optional */ }
+      try {
+        const { data: boosts } = await supabaseAdmin
+          .from('active_boosts_public')
+          .select('entity_id, expires_at')
+          .eq('entity_type', 'profile_service')
+          .in('entity_id', serviceIds)
+          .eq('status', 'active')
+          .gt('expires_at', new Date().toISOString());
+        (boosts || []).forEach(b => {
+          if (!boostExpiry[b.entity_id] || b.expires_at > boostExpiry[b.entity_id]) boostExpiry[b.entity_id] = b.expires_at;
+        });
+      } catch (e) { /* optional */ }
+      try {
+        const { data: bk } = await supabaseAdmin
+          .from('direct_bookings')
+          .select('service_needed')
+          .eq('provider_id', userId)
+          .eq('status', 'completed');
+        completedBookings = bk || [];
+      } catch (e) { /* optional */ }
+    }
+
     const enrichedServices = userServices.map(s => {
       let profileData = null;
       if (s.profile_id && profiles) {
@@ -374,9 +421,14 @@ export const getMyServices = async (req, res) => {
           isPersonal: true
         };
       }
+      const title = String(s.title || '').trim().toLowerCase();
       return {
         ...s,
-        profile: profileData
+        profile: profileData,
+        contacts_count: contactCounts[s.id] || 0,
+        jobs_count: title ? completedBookings.filter(b => String(b.service_needed || '').trim().toLowerCase() === title).length : 0,
+        view_count: s.view_count || 0,
+        boost_expires_at: boostExpiry[s.id] || null,
       };
     });
     
@@ -428,12 +480,32 @@ export const createProfileService = async (req, res) => {
 export const updateProfileService = async (req, res) => {
   try {
     const { id } = req.params;
-    const payload = req.body;
-    
-    console.log('--- updateProfileService ---');
-    console.log('ID:', id);
-    console.log('Payload:', payload);
-    
+    const { packages, ...restPayload } = req.body;
+    const payload = { ...restPayload };
+
+    if (Array.isArray(packages)) {
+      const cleanPackages = packages
+        .map((p) => ({
+          details: String(p?.details || "").trim(),
+          price: Number(p?.price) || 0,
+        }))
+        .filter((p) => p.details.length > 0 || p.price > 0);
+
+      const pkgPrices = cleanPackages.map((p) => p.price).filter((n) => n > 0);
+      const minPkgPrice = pkgPrices.length > 0 ? Math.min(...pkgPrices) : null;
+      const maxPkgPrice = pkgPrices.length > 0 ? Math.max(...pkgPrices) : null;
+
+      payload.price_type =
+        cleanPackages.length > 0
+          ? (maxPkgPrice && minPkgPrice && maxPkgPrice > minPkgPrice ? "starting_from" : "fixed")
+          : null;
+      payload.price_fixed_ugx = minPkgPrice;
+      payload.price_min_ugx = minPkgPrice;
+      payload.price_max_ugx = maxPkgPrice;
+      payload.price_currency = "UGX";
+      payload.price_note = cleanPackages.length > 0 ? JSON.stringify(cleanPackages) : null;
+    }
+
     const supabaseUser = getSupabaseUserClient(req);
     const { data, error } = await supabaseUser
       .from('profile_services')
@@ -446,6 +518,7 @@ export const updateProfileService = async (req, res) => {
       console.error('Update Error:', error);
       throw error;
     }
+    apiCache.flushAll();
     res.json({ data });
   } catch (err) {
     console.error('Error updating profile service:', err);
@@ -456,7 +529,30 @@ export const updateProfileService = async (req, res) => {
 export const setPrimaryProfileService = async (req, res) => {
   try {
     const { id } = req.params;
-    // In a real app we should check if the user owns this profile_service
+    const userId = req.user.id;
+    const { data: svc, error: svcErr } = await supabaseAdmin
+      .from('profile_services')
+      .select('id, profile_id, user_profile_id')
+      .eq('id', id)
+      .single();
+    if (svcErr || !svc) return res.status(404).json({ error: 'Service not found' });
+
+    // Ownership: personal service, or a public profile owned by the user
+    const { data: owned } = await supabaseAdmin
+      .from('public_profiles')
+      .select('id')
+      .eq('owner_id', userId);
+    const ownedIds = (owned || []).map(p => p.id);
+    const isOwner = svc.user_profile_id === userId || (svc.profile_id && ownedIds.includes(svc.profile_id));
+    if (!isOwner) return res.status(403).json({ error: 'Not allowed' });
+
+    // Unset the previous main service across everything the user owns
+    let unset = supabaseAdmin.from('profile_services').update({ is_primary: false });
+    unset = ownedIds.length > 0
+      ? unset.or(`profile_id.in.(${ownedIds.join(',')}),user_profile_id.eq.${userId}`)
+      : unset.eq('user_profile_id', userId);
+    await unset.neq('id', id);
+
     const { data, error } = await supabaseAdmin
       .from('profile_services')
       .update({ is_primary: true })
@@ -465,6 +561,7 @@ export const setPrimaryProfileService = async (req, res) => {
       .single();
 
     if (error) throw error;
+    apiCache.flushAll();
     res.json({ data });
   } catch (err) {
     console.error('Error setting primary profile service:', err);
@@ -475,6 +572,19 @@ export const setPrimaryProfileService = async (req, res) => {
 export const deleteProfileService = async (req, res) => {
   try {
     const { id } = req.params;
+    const userId = req.user.id;
+    const { data: svc } = await supabaseAdmin
+      .from('profile_services')
+      .select('id, profile_id, user_profile_id')
+      .eq('id', id)
+      .maybeSingle();
+    if (!svc) return res.status(404).json({ error: 'Service not found' });
+    let owns = svc.user_profile_id === userId;
+    if (!owns && svc.profile_id) {
+      const { data: pp } = await supabaseAdmin.from('public_profiles').select('owner_id').eq('id', svc.profile_id).maybeSingle();
+      owns = pp?.owner_id === userId;
+    }
+    if (!owns) return res.status(403).json({ error: 'Not allowed' });
 
     const { error } = await supabaseAdmin
       .from('profile_services')
@@ -871,3 +981,15 @@ export const clearServiceCache = (id) => {
   }
 };
 
+
+// Best-effort view counter for a service listing (needs migration 20261201120000)
+export const recordServiceView = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { error } = await supabaseAdmin.rpc('increment_service_view', { p_service_id: id });
+    if (error) console.warn('increment_service_view failed:', error.message);
+  } catch (err) {
+    console.warn('recordServiceView error:', err?.message);
+  }
+  res.status(204).send();
+};

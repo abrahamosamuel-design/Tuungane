@@ -1,4 +1,5 @@
 import { createFileRoute, useParams, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { OwnProfileHub, PublicPreviewBar } from "@/components/profile/OwnProfileHub";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Phone, BadgeCheck, Star, Share2, Camera, Users, ThumbsUp, ClipboardList, Pencil, Plus, ChevronRight, ArrowLeft, MessageSquare, Loader2, Wrench, Zap, Sparkles, Calendar, GraduationCap, LayoutDashboard, Coins, Settings, Briefcase, CheckCircle2, Clock, ImagePlus, ArrowRight, Info, Check, X as XIcon, LogOut, Eye } from "lucide-react";
@@ -411,8 +412,38 @@ export default function UserProfile() {
 
   if (!profile) return <RouteNotFoundCard title="Profile not found" message="This user profile may have been removed." />;
 
+  if (isOwn && ownerSection !== "public") {
+    return (
+      <OwnProfileHub
+        userId={id}
+        name={profile.full_name?.trim() || sp?.business_name || user?.user_metadata?.full_name || ""}
+        avatarUrl={profile.avatar_url}
+        bio={profile.bio || sp?.bio || null}
+        locationLine={[profile.town, profile.district].filter(Boolean).join(", ")}
+        isProvider={isProvider}
+        verified={sp?.verified === "verified" || sp?.verified === "featured"}
+        identityVerified={!!identity?.verified}
+        avgRating={avgRating}
+        totalReviews={totalReviews}
+        balance={balance ?? 0}
+        uploadingAvatar={uploadingAvatar}
+        onAvatarFile={(f) => {
+          if (!user) return;
+          setUploadingAvatar(true);
+          uploadMedia(user.id, f, "avatars")
+            .then((url) => saveOwnerProfile({ avatar_url: url }))
+            .catch((err) => toast.error(err.message))
+            .finally(() => setUploadingAvatar(false));
+        }}
+        onPublicPreview={() => { setOwnerSection("public"); window.scrollTo({ top: 0 }); }}
+        onSignOut={() => { signOut(); nav({ to: "/" }); }}
+      />
+    );
+  }
+
   return (
     <>
+    {isPublicPreview && <PublicPreviewBar onExit={() => setOwnerSection("main")} />}
     <div className="lg:hidden min-h-screen" style={{ background: "linear-gradient(180deg,#f47b16 0%,#f47b16 38%,#ffffff 38%)" }}>
 
         {/* HEADER / BANNER */}
@@ -1647,7 +1678,7 @@ export default function UserProfile() {
                         <div className="text-right flex-shrink-0">
                           <span className="text-[11px] text-slate-500 block uppercase tracking-wider">{s.price_type || 'Pricing'}</span>
                           <span className="text-lg font-bold text-[#FF6B1A]">
-                            {s.price_fixed_ugx ? `KES ${s.price_fixed_ugx.toLocaleString()}` : s.price_min_ugx ? `KES ${s.price_min_ugx.toLocaleString()}` : "Contact for quote"}
+                            {s.price_fixed_ugx ? `UGX ${s.price_fixed_ugx.toLocaleString()}` : s.price_min_ugx ? `UGX ${s.price_min_ugx.toLocaleString()}` : "Contact for quote"}
                           </span>
                           {s.price_min_ugx && !s.price_fixed_ugx && <span className="text-[11px] text-slate-500 block">/ onwards</span>}
                         </div>

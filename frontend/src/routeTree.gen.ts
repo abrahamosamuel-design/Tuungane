@@ -32,15 +32,25 @@ import { Route as AuthenticatedOpportunitiesRouteImport } from './routes/_authen
 import { Route as AuthenticatedRecoveryRouteImport } from './routes/_authenticated/recovery'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as CategoriesSlugRouteImport } from './routes/categories_.$slug'
 import { Route as GuidesPropertyMaintenanceKampalaRouteImport } from './routes/guides.property-maintenance-kampala'
 import { Route as OfficialPostsIdRouteImport } from './routes/official-posts.$id'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as PostsIdRouteImport } from './routes/posts.$id'
+import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as ServiceIdRouteImport } from './routes/service.$id'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
+import { Route as AuthenticatedAffiliateIndexRouteImport } from './routes/_authenticated/affiliate.index'
+import { Route as AuthenticatedAffiliateHowRouteImport } from './routes/_authenticated/affiliate.how'
+import { Route as AuthenticatedAffiliatePayoutsRouteImport } from './routes/_authenticated/affiliate.payouts'
+import { Route as AuthenticatedAffiliateSellRouteImport } from './routes/_authenticated/affiliate.sell'
 import { Route as AuthenticatedBusinessesNewRouteImport } from './routes/_authenticated/businesses.new'
 import { Route as AuthenticatedDirectBookingsIdRouteImport } from './routes/_authenticated/direct-bookings.$id'
+import { Route as AuthenticatedMeJobsRouteImport } from './routes/_authenticated/me_.jobs'
+import { Route as AuthenticatedMePrivacyRouteImport } from './routes/_authenticated/me_.privacy'
+import { Route as AuthenticatedMeReviewsRouteImport } from './routes/_authenticated/me_.reviews'
+import { Route as AuthenticatedMeServicesRouteImport } from './routes/_authenticated/me_.services'
 import { Route as AuthenticatedMessagesIndexRouteImport } from './routes/_authenticated/messages.index'
 import { Route as AuthenticatedMessagesIdRouteImport } from './routes/_authenticated/messages.$id'
 import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications.index'
@@ -49,12 +59,15 @@ import { Route as AuthenticatedNotificationsPreferencesRouteImport } from './rou
 import { Route as AuthenticatedOpportunitiesJobIdRouteImport } from './routes/_authenticated/opportunities_.$jobId'
 import { Route as AuthenticatedOpportunitiesNewRouteImport } from './routes/_authenticated/opportunities_.new'
 import { Route as AuthenticatedOpportunitiesNewRequestRouteImport } from './routes/_authenticated/opportunities_.new-request'
+import { Route as AuthenticatedPostsNewRouteImport } from './routes/_authenticated/posts.new'
 import { Route as AuthenticatedProfilesIdRouteImport } from './routes/_authenticated/profiles.$id'
 import { Route as AuthenticatedProfilesNewRouteImport } from './routes/_authenticated/profiles.new'
 import { Route as AuthenticatedRequestsIndexRouteImport } from './routes/_authenticated/requests.index'
 import { Route as AuthenticatedRequestsIdRouteImport } from './routes/_authenticated/requests.$id'
 import { Route as AuthenticatedRequestsNewRouteImport } from './routes/_authenticated/requests.new'
 import { Route as UIdIndexRouteImport } from './routes/u.$id/index'
+import { Route as AuthenticatedAffiliateLinksIndexRouteImport } from './routes/_authenticated/affiliate.links.index'
+import { Route as AuthenticatedAffiliateLinksIdRouteImport } from './routes/_authenticated/affiliate.links.$id'
 import { Route as AuthenticatedOpportunitiesJobIdEditRouteImport } from './routes/_authenticated/opportunities_.$jobId_.edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -172,6 +185,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
+  id: '/categories_/$slug',
+  path: '/categories/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuidesPropertyMaintenanceKampalaRoute =
   GuidesPropertyMaintenanceKampalaRouteImport.update({
     id: '/guides/property-maintenance-kampala',
@@ -193,6 +211,11 @@ const PostsIdRoute = PostsIdRouteImport.update({
   path: '/posts/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServiceIdRoute = ServiceIdRouteImport.update({
   id: '/service/$id',
   path: '/service/$id',
@@ -208,6 +231,30 @@ const ServicesSlugRoute = ServicesSlugRouteImport.update({
   path: '/services/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAffiliateIndexRoute =
+  AuthenticatedAffiliateIndexRouteImport.update({
+    id: '/affiliate/',
+    path: '/affiliate/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAffiliateHowRoute =
+  AuthenticatedAffiliateHowRouteImport.update({
+    id: '/affiliate/how',
+    path: '/affiliate/how',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAffiliatePayoutsRoute =
+  AuthenticatedAffiliatePayoutsRouteImport.update({
+    id: '/affiliate/payouts',
+    path: '/affiliate/payouts',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAffiliateSellRoute =
+  AuthenticatedAffiliateSellRouteImport.update({
+    id: '/affiliate/sell',
+    path: '/affiliate/sell',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBusinessesNewRoute =
   AuthenticatedBusinessesNewRouteImport.update({
     id: '/businesses/new',
@@ -220,6 +267,26 @@ const AuthenticatedDirectBookingsIdRoute =
     path: '/direct-bookings/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMeJobsRoute = AuthenticatedMeJobsRouteImport.update({
+  id: '/me_/jobs',
+  path: '/me/jobs',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMePrivacyRoute = AuthenticatedMePrivacyRouteImport.update({
+  id: '/me_/privacy',
+  path: '/me/privacy',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeReviewsRoute = AuthenticatedMeReviewsRouteImport.update({
+  id: '/me_/reviews',
+  path: '/me/reviews',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeServicesRoute = AuthenticatedMeServicesRouteImport.update({
+  id: '/me_/services',
+  path: '/me/services',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMessagesIndexRoute =
   AuthenticatedMessagesIndexRouteImport.update({
     id: '/',
@@ -267,6 +334,11 @@ const AuthenticatedOpportunitiesNewRequestRoute =
     path: '/opportunities/new-request',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPostsNewRoute = AuthenticatedPostsNewRouteImport.update({
+  id: '/posts/new',
+  path: '/posts/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProfilesIdRoute = AuthenticatedProfilesIdRouteImport.update({
   id: '/profiles/$id',
   path: '/profiles/$id',
@@ -300,6 +372,18 @@ const UIdIndexRoute = UIdIndexRouteImport.update({
   path: '/u/$id/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAffiliateLinksIndexRoute =
+  AuthenticatedAffiliateLinksIndexRouteImport.update({
+    id: '/affiliate/links/',
+    path: '/affiliate/links/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAffiliateLinksIdRoute =
+  AuthenticatedAffiliateLinksIdRouteImport.update({
+    id: '/affiliate/links/$id',
+    path: '/affiliate/links/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOpportunitiesJobIdEditRoute =
   AuthenticatedOpportunitiesJobIdEditRouteImport.update({
     id: '/opportunities_/$jobId_/edit',
@@ -330,30 +414,43 @@ export interface FileRoutesByFullPath {
   '/recovery': typeof AuthenticatedRecoveryRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
   '/guides/property-maintenance-kampala': typeof GuidesPropertyMaintenanceKampalaRoute
   '/official-posts/$id': typeof OfficialPostsIdRoute
   '/p/$slug': typeof PSlugRoute
   '/posts/$id': typeof PostsIdRoute
+  '/r/$code': typeof RCodeRoute
   '/service/$id': typeof ServiceIdRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/services/': typeof ServicesIndexRoute
+  '/affiliate/how': typeof AuthenticatedAffiliateHowRoute
+  '/affiliate/payouts': typeof AuthenticatedAffiliatePayoutsRoute
+  '/affiliate/sell': typeof AuthenticatedAffiliateSellRoute
   '/businesses/new': typeof AuthenticatedBusinessesNewRoute
   '/direct-bookings/$id': typeof AuthenticatedDirectBookingsIdRoute
+  '/me/jobs': typeof AuthenticatedMeJobsRoute
+  '/me/privacy': typeof AuthenticatedMePrivacyRoute
+  '/me/reviews': typeof AuthenticatedMeReviewsRoute
+  '/me/services': typeof AuthenticatedMeServicesRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/notifications/$id': typeof AuthenticatedNotificationsIdRoute
   '/notifications/preferences': typeof AuthenticatedNotificationsPreferencesRoute
   '/opportunities/$jobId': typeof AuthenticatedOpportunitiesJobIdRoute
   '/opportunities/new': typeof AuthenticatedOpportunitiesNewRoute
   '/opportunities/new-request': typeof AuthenticatedOpportunitiesNewRequestRoute
+  '/posts/new': typeof AuthenticatedPostsNewRoute
   '/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/profiles/new': typeof AuthenticatedProfilesNewRoute
   '/requests/$id': typeof AuthenticatedRequestsIdRoute
   '/requests/new': typeof AuthenticatedRequestsNewRoute
+  '/affiliate/': typeof AuthenticatedAffiliateIndexRoute
   '/messages/': typeof AuthenticatedMessagesIndexRoute
   '/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/requests/': typeof AuthenticatedRequestsIndexRoute
   '/u/$id/': typeof UIdIndexRoute
+  '/affiliate/links/$id': typeof AuthenticatedAffiliateLinksIdRoute
   '/opportunities/$jobId/edit': typeof AuthenticatedOpportunitiesJobIdEditRoute
+  '/affiliate/links/': typeof AuthenticatedAffiliateLinksIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -377,30 +474,43 @@ export interface FileRoutesByTo {
   '/recovery': typeof AuthenticatedRecoveryRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
   '/guides/property-maintenance-kampala': typeof GuidesPropertyMaintenanceKampalaRoute
   '/official-posts/$id': typeof OfficialPostsIdRoute
   '/p/$slug': typeof PSlugRoute
   '/posts/$id': typeof PostsIdRoute
+  '/r/$code': typeof RCodeRoute
   '/service/$id': typeof ServiceIdRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/services': typeof ServicesIndexRoute
+  '/affiliate/how': typeof AuthenticatedAffiliateHowRoute
+  '/affiliate/payouts': typeof AuthenticatedAffiliatePayoutsRoute
+  '/affiliate/sell': typeof AuthenticatedAffiliateSellRoute
   '/businesses/new': typeof AuthenticatedBusinessesNewRoute
   '/direct-bookings/$id': typeof AuthenticatedDirectBookingsIdRoute
+  '/me/jobs': typeof AuthenticatedMeJobsRoute
+  '/me/privacy': typeof AuthenticatedMePrivacyRoute
+  '/me/reviews': typeof AuthenticatedMeReviewsRoute
+  '/me/services': typeof AuthenticatedMeServicesRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/notifications/$id': typeof AuthenticatedNotificationsIdRoute
   '/notifications/preferences': typeof AuthenticatedNotificationsPreferencesRoute
   '/opportunities/$jobId': typeof AuthenticatedOpportunitiesJobIdRoute
   '/opportunities/new': typeof AuthenticatedOpportunitiesNewRoute
   '/opportunities/new-request': typeof AuthenticatedOpportunitiesNewRequestRoute
+  '/posts/new': typeof AuthenticatedPostsNewRoute
   '/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/profiles/new': typeof AuthenticatedProfilesNewRoute
   '/requests/$id': typeof AuthenticatedRequestsIdRoute
   '/requests/new': typeof AuthenticatedRequestsNewRoute
+  '/affiliate': typeof AuthenticatedAffiliateIndexRoute
   '/messages': typeof AuthenticatedMessagesIndexRoute
   '/notifications': typeof AuthenticatedNotificationsIndexRoute
   '/requests': typeof AuthenticatedRequestsIndexRoute
   '/u/$id': typeof UIdIndexRoute
+  '/affiliate/links/$id': typeof AuthenticatedAffiliateLinksIdRoute
   '/opportunities/$jobId/edit': typeof AuthenticatedOpportunitiesJobIdEditRoute
+  '/affiliate/links': typeof AuthenticatedAffiliateLinksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -427,30 +537,43 @@ export interface FileRoutesById {
   '/_authenticated/recovery': typeof AuthenticatedRecoveryRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/categories_/$slug': typeof CategoriesSlugRoute
   '/guides/property-maintenance-kampala': typeof GuidesPropertyMaintenanceKampalaRoute
   '/official-posts/$id': typeof OfficialPostsIdRoute
   '/p/$slug': typeof PSlugRoute
   '/posts/$id': typeof PostsIdRoute
+  '/r/$code': typeof RCodeRoute
   '/service/$id': typeof ServiceIdRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/services/': typeof ServicesIndexRoute
+  '/_authenticated/affiliate/how': typeof AuthenticatedAffiliateHowRoute
+  '/_authenticated/affiliate/payouts': typeof AuthenticatedAffiliatePayoutsRoute
+  '/_authenticated/affiliate/sell': typeof AuthenticatedAffiliateSellRoute
   '/_authenticated/businesses/new': typeof AuthenticatedBusinessesNewRoute
   '/_authenticated/direct-bookings/$id': typeof AuthenticatedDirectBookingsIdRoute
+  '/_authenticated/me_/jobs': typeof AuthenticatedMeJobsRoute
+  '/_authenticated/me_/privacy': typeof AuthenticatedMePrivacyRoute
+  '/_authenticated/me_/reviews': typeof AuthenticatedMeReviewsRoute
+  '/_authenticated/me_/services': typeof AuthenticatedMeServicesRoute
   '/_authenticated/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/_authenticated/notifications/$id': typeof AuthenticatedNotificationsIdRoute
   '/_authenticated/notifications/preferences': typeof AuthenticatedNotificationsPreferencesRoute
   '/_authenticated/opportunities_/$jobId': typeof AuthenticatedOpportunitiesJobIdRoute
   '/_authenticated/opportunities_/new': typeof AuthenticatedOpportunitiesNewRoute
   '/_authenticated/opportunities_/new-request': typeof AuthenticatedOpportunitiesNewRequestRoute
+  '/_authenticated/posts/new': typeof AuthenticatedPostsNewRoute
   '/_authenticated/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/_authenticated/profiles/new': typeof AuthenticatedProfilesNewRoute
   '/_authenticated/requests/$id': typeof AuthenticatedRequestsIdRoute
   '/_authenticated/requests/new': typeof AuthenticatedRequestsNewRoute
+  '/_authenticated/affiliate/': typeof AuthenticatedAffiliateIndexRoute
   '/_authenticated/messages/': typeof AuthenticatedMessagesIndexRoute
   '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/_authenticated/requests/': typeof AuthenticatedRequestsIndexRoute
   '/u/$id/': typeof UIdIndexRoute
+  '/_authenticated/affiliate/links/$id': typeof AuthenticatedAffiliateLinksIdRoute
   '/_authenticated/opportunities_/$jobId_/edit': typeof AuthenticatedOpportunitiesJobIdEditRoute
+  '/_authenticated/affiliate/links/': typeof AuthenticatedAffiliateLinksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -477,30 +600,43 @@ export interface FileRouteTypes {
     | '/recovery'
     | '/settings'
     | '/auth/callback'
+    | '/categories/$slug'
     | '/guides/property-maintenance-kampala'
     | '/official-posts/$id'
     | '/p/$slug'
     | '/posts/$id'
+    | '/r/$code'
     | '/service/$id'
     | '/services/$slug'
     | '/services/'
+    | '/affiliate/how'
+    | '/affiliate/payouts'
+    | '/affiliate/sell'
     | '/businesses/new'
     | '/direct-bookings/$id'
+    | '/me/jobs'
+    | '/me/privacy'
+    | '/me/reviews'
+    | '/me/services'
     | '/messages/$id'
     | '/notifications/$id'
     | '/notifications/preferences'
     | '/opportunities/$jobId'
     | '/opportunities/new'
     | '/opportunities/new-request'
+    | '/posts/new'
     | '/profiles/$id'
     | '/profiles/new'
     | '/requests/$id'
     | '/requests/new'
+    | '/affiliate/'
     | '/messages/'
     | '/notifications/'
     | '/requests/'
     | '/u/$id/'
+    | '/affiliate/links/$id'
     | '/opportunities/$jobId/edit'
+    | '/affiliate/links/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -524,30 +660,43 @@ export interface FileRouteTypes {
     | '/recovery'
     | '/settings'
     | '/auth/callback'
+    | '/categories/$slug'
     | '/guides/property-maintenance-kampala'
     | '/official-posts/$id'
     | '/p/$slug'
     | '/posts/$id'
+    | '/r/$code'
     | '/service/$id'
     | '/services/$slug'
     | '/services'
+    | '/affiliate/how'
+    | '/affiliate/payouts'
+    | '/affiliate/sell'
     | '/businesses/new'
     | '/direct-bookings/$id'
+    | '/me/jobs'
+    | '/me/privacy'
+    | '/me/reviews'
+    | '/me/services'
     | '/messages/$id'
     | '/notifications/$id'
     | '/notifications/preferences'
     | '/opportunities/$jobId'
     | '/opportunities/new'
     | '/opportunities/new-request'
+    | '/posts/new'
     | '/profiles/$id'
     | '/profiles/new'
     | '/requests/$id'
     | '/requests/new'
+    | '/affiliate'
     | '/messages'
     | '/notifications'
     | '/requests'
     | '/u/$id'
+    | '/affiliate/links/$id'
     | '/opportunities/$jobId/edit'
+    | '/affiliate/links'
   id:
     | '__root__'
     | '/'
@@ -573,30 +722,43 @@ export interface FileRouteTypes {
     | '/_authenticated/recovery'
     | '/_authenticated/settings'
     | '/auth/callback'
+    | '/categories_/$slug'
     | '/guides/property-maintenance-kampala'
     | '/official-posts/$id'
     | '/p/$slug'
     | '/posts/$id'
+    | '/r/$code'
     | '/service/$id'
     | '/services/$slug'
     | '/services/'
+    | '/_authenticated/affiliate/how'
+    | '/_authenticated/affiliate/payouts'
+    | '/_authenticated/affiliate/sell'
     | '/_authenticated/businesses/new'
     | '/_authenticated/direct-bookings/$id'
+    | '/_authenticated/me_/jobs'
+    | '/_authenticated/me_/privacy'
+    | '/_authenticated/me_/reviews'
+    | '/_authenticated/me_/services'
     | '/_authenticated/messages/$id'
     | '/_authenticated/notifications/$id'
     | '/_authenticated/notifications/preferences'
     | '/_authenticated/opportunities_/$jobId'
     | '/_authenticated/opportunities_/new'
     | '/_authenticated/opportunities_/new-request'
+    | '/_authenticated/posts/new'
     | '/_authenticated/profiles/$id'
     | '/_authenticated/profiles/new'
     | '/_authenticated/requests/$id'
     | '/_authenticated/requests/new'
+    | '/_authenticated/affiliate/'
     | '/_authenticated/messages/'
     | '/_authenticated/notifications/'
     | '/_authenticated/requests/'
     | '/u/$id/'
+    | '/_authenticated/affiliate/links/$id'
     | '/_authenticated/opportunities_/$jobId_/edit'
+    | '/_authenticated/affiliate/links/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -615,10 +777,12 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TrustRoute: typeof TrustRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  CategoriesSlugRoute: typeof CategoriesSlugRoute
   GuidesPropertyMaintenanceKampalaRoute: typeof GuidesPropertyMaintenanceKampalaRoute
   OfficialPostsIdRoute: typeof OfficialPostsIdRoute
   PSlugRoute: typeof PSlugRoute
   PostsIdRoute: typeof PostsIdRoute
+  RCodeRoute: typeof RCodeRoute
   ServiceIdRoute: typeof ServiceIdRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
   ServicesIndexRoute: typeof ServicesIndexRoute
@@ -788,6 +952,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/categories_/$slug': {
+      id: '/categories_/$slug'
+      path: '/categories/$slug'
+      fullPath: '/categories/$slug'
+      preLoaderRoute: typeof CategoriesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guides/property-maintenance-kampala': {
       id: '/guides/property-maintenance-kampala'
       path: '/guides/property-maintenance-kampala'
@@ -816,6 +987,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/service/$id': {
       id: '/service/$id'
       path: '/service/$id'
@@ -837,6 +1015,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/affiliate/': {
+      id: '/_authenticated/affiliate/'
+      path: '/affiliate'
+      fullPath: '/affiliate/'
+      preLoaderRoute: typeof AuthenticatedAffiliateIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/affiliate/how': {
+      id: '/_authenticated/affiliate/how'
+      path: '/affiliate/how'
+      fullPath: '/affiliate/how'
+      preLoaderRoute: typeof AuthenticatedAffiliateHowRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/affiliate/payouts': {
+      id: '/_authenticated/affiliate/payouts'
+      path: '/affiliate/payouts'
+      fullPath: '/affiliate/payouts'
+      preLoaderRoute: typeof AuthenticatedAffiliatePayoutsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/affiliate/sell': {
+      id: '/_authenticated/affiliate/sell'
+      path: '/affiliate/sell'
+      fullPath: '/affiliate/sell'
+      preLoaderRoute: typeof AuthenticatedAffiliateSellRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/businesses/new': {
       id: '/_authenticated/businesses/new'
       path: '/businesses/new'
@@ -849,6 +1055,34 @@ declare module '@tanstack/react-router' {
       path: '/direct-bookings/$id'
       fullPath: '/direct-bookings/$id'
       preLoaderRoute: typeof AuthenticatedDirectBookingsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me_/jobs': {
+      id: '/_authenticated/me_/jobs'
+      path: '/me/jobs'
+      fullPath: '/me/jobs'
+      preLoaderRoute: typeof AuthenticatedMeJobsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me_/privacy': {
+      id: '/_authenticated/me_/privacy'
+      path: '/me/privacy'
+      fullPath: '/me/privacy'
+      preLoaderRoute: typeof AuthenticatedMePrivacyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me_/reviews': {
+      id: '/_authenticated/me_/reviews'
+      path: '/me/reviews'
+      fullPath: '/me/reviews'
+      preLoaderRoute: typeof AuthenticatedMeReviewsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me_/services': {
+      id: '/_authenticated/me_/services'
+      path: '/me/services'
+      fullPath: '/me/services'
+      preLoaderRoute: typeof AuthenticatedMeServicesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/messages/': {
@@ -907,6 +1141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpportunitiesNewRequestRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/posts/new': {
+      id: '/_authenticated/posts/new'
+      path: '/posts/new'
+      fullPath: '/posts/new'
+      preLoaderRoute: typeof AuthenticatedPostsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profiles/$id': {
       id: '/_authenticated/profiles/$id'
       path: '/profiles/$id'
@@ -949,6 +1190,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/affiliate/links/': {
+      id: '/_authenticated/affiliate/links/'
+      path: '/affiliate/links'
+      fullPath: '/affiliate/links/'
+      preLoaderRoute: typeof AuthenticatedAffiliateLinksIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/affiliate/links/$id': {
+      id: '/_authenticated/affiliate/links/$id'
+      path: '/affiliate/links/$id'
+      fullPath: '/affiliate/links/$id'
+      preLoaderRoute: typeof AuthenticatedAffiliateLinksIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/opportunities_/$jobId_/edit': {
       id: '/_authenticated/opportunities_/$jobId_/edit'
       path: '/opportunities/$jobId/edit'
@@ -983,20 +1238,31 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOpportunitiesRoute: typeof AuthenticatedOpportunitiesRoute
   AuthenticatedRecoveryRoute: typeof AuthenticatedRecoveryRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedAffiliateHowRoute: typeof AuthenticatedAffiliateHowRoute
+  AuthenticatedAffiliatePayoutsRoute: typeof AuthenticatedAffiliatePayoutsRoute
+  AuthenticatedAffiliateSellRoute: typeof AuthenticatedAffiliateSellRoute
   AuthenticatedBusinessesNewRoute: typeof AuthenticatedBusinessesNewRoute
   AuthenticatedDirectBookingsIdRoute: typeof AuthenticatedDirectBookingsIdRoute
+  AuthenticatedMeJobsRoute: typeof AuthenticatedMeJobsRoute
+  AuthenticatedMePrivacyRoute: typeof AuthenticatedMePrivacyRoute
+  AuthenticatedMeReviewsRoute: typeof AuthenticatedMeReviewsRoute
+  AuthenticatedMeServicesRoute: typeof AuthenticatedMeServicesRoute
   AuthenticatedNotificationsIdRoute: typeof AuthenticatedNotificationsIdRoute
   AuthenticatedNotificationsPreferencesRoute: typeof AuthenticatedNotificationsPreferencesRoute
   AuthenticatedOpportunitiesJobIdRoute: typeof AuthenticatedOpportunitiesJobIdRoute
   AuthenticatedOpportunitiesNewRoute: typeof AuthenticatedOpportunitiesNewRoute
   AuthenticatedOpportunitiesNewRequestRoute: typeof AuthenticatedOpportunitiesNewRequestRoute
+  AuthenticatedPostsNewRoute: typeof AuthenticatedPostsNewRoute
   AuthenticatedProfilesIdRoute: typeof AuthenticatedProfilesIdRoute
   AuthenticatedProfilesNewRoute: typeof AuthenticatedProfilesNewRoute
   AuthenticatedRequestsIdRoute: typeof AuthenticatedRequestsIdRoute
   AuthenticatedRequestsNewRoute: typeof AuthenticatedRequestsNewRoute
+  AuthenticatedAffiliateIndexRoute: typeof AuthenticatedAffiliateIndexRoute
   AuthenticatedNotificationsIndexRoute: typeof AuthenticatedNotificationsIndexRoute
   AuthenticatedRequestsIndexRoute: typeof AuthenticatedRequestsIndexRoute
+  AuthenticatedAffiliateLinksIdRoute: typeof AuthenticatedAffiliateLinksIdRoute
   AuthenticatedOpportunitiesJobIdEditRoute: typeof AuthenticatedOpportunitiesJobIdEditRoute
+  AuthenticatedAffiliateLinksIndexRoute: typeof AuthenticatedAffiliateLinksIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1008,8 +1274,15 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOpportunitiesRoute: AuthenticatedOpportunitiesRoute,
   AuthenticatedRecoveryRoute: AuthenticatedRecoveryRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedAffiliateHowRoute: AuthenticatedAffiliateHowRoute,
+  AuthenticatedAffiliatePayoutsRoute: AuthenticatedAffiliatePayoutsRoute,
+  AuthenticatedAffiliateSellRoute: AuthenticatedAffiliateSellRoute,
   AuthenticatedBusinessesNewRoute: AuthenticatedBusinessesNewRoute,
   AuthenticatedDirectBookingsIdRoute: AuthenticatedDirectBookingsIdRoute,
+  AuthenticatedMeJobsRoute: AuthenticatedMeJobsRoute,
+  AuthenticatedMePrivacyRoute: AuthenticatedMePrivacyRoute,
+  AuthenticatedMeReviewsRoute: AuthenticatedMeReviewsRoute,
+  AuthenticatedMeServicesRoute: AuthenticatedMeServicesRoute,
   AuthenticatedNotificationsIdRoute: AuthenticatedNotificationsIdRoute,
   AuthenticatedNotificationsPreferencesRoute:
     AuthenticatedNotificationsPreferencesRoute,
@@ -1017,14 +1290,18 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOpportunitiesNewRoute: AuthenticatedOpportunitiesNewRoute,
   AuthenticatedOpportunitiesNewRequestRoute:
     AuthenticatedOpportunitiesNewRequestRoute,
+  AuthenticatedPostsNewRoute: AuthenticatedPostsNewRoute,
   AuthenticatedProfilesIdRoute: AuthenticatedProfilesIdRoute,
   AuthenticatedProfilesNewRoute: AuthenticatedProfilesNewRoute,
   AuthenticatedRequestsIdRoute: AuthenticatedRequestsIdRoute,
   AuthenticatedRequestsNewRoute: AuthenticatedRequestsNewRoute,
+  AuthenticatedAffiliateIndexRoute: AuthenticatedAffiliateIndexRoute,
   AuthenticatedNotificationsIndexRoute: AuthenticatedNotificationsIndexRoute,
   AuthenticatedRequestsIndexRoute: AuthenticatedRequestsIndexRoute,
+  AuthenticatedAffiliateLinksIdRoute: AuthenticatedAffiliateLinksIdRoute,
   AuthenticatedOpportunitiesJobIdEditRoute:
     AuthenticatedOpportunitiesJobIdEditRoute,
+  AuthenticatedAffiliateLinksIndexRoute: AuthenticatedAffiliateLinksIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -1046,10 +1323,12 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TrustRoute: TrustRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  CategoriesSlugRoute: CategoriesSlugRoute,
   GuidesPropertyMaintenanceKampalaRoute: GuidesPropertyMaintenanceKampalaRoute,
   OfficialPostsIdRoute: OfficialPostsIdRoute,
   PSlugRoute: PSlugRoute,
   PostsIdRoute: PostsIdRoute,
+  RCodeRoute: RCodeRoute,
   ServiceIdRoute: ServiceIdRoute,
   ServicesSlugRoute: ServicesSlugRoute,
   ServicesIndexRoute: ServicesIndexRoute,

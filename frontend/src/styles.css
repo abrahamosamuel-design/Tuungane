@@ -46,8 +46,11 @@
   --color-green-foreground: var(--green-foreground);
   --color-surface: var(--surface);
 
-  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --color-orange-ink: var(--orange-ink);
+  --color-orange-soft: var(--orange-soft);
+  --color-green-soft: var(--green-soft);
 
   /* Tuungane Civic Momentum Theme Extensions */
   --color-surface-container-lowest: var(--surface-container-lowest);
@@ -83,37 +86,40 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
 
   /* Brand (kept as accents — not default text) */
   --navy: #0B1F3A;
   --navy-foreground: #FFFFFF;
-  --orange: #FF6B1A;
+  --orange: #E8590C;
+  --orange-ink: #C2410C;
+  --orange-soft: #FFF1E8;
   --orange-foreground: #FFFFFF;
-  --green: #22A652;
+  --green: #15803D;
+  --green-soft: #EAF6EE;
   --green-foreground: #FFFFFF;
 
   /* Surfaces — white, FB/LinkedIn-style */
-  --background: #FFFFFF;
-  --foreground: #050505;
+  --background: #F2F2F7;
+  --foreground: #1C1C1E;
   --surface: #FFFFFF;
   --card: #FFFFFF;
-  --card-foreground: #050505;
+  --card-foreground: #1C1C1E;
   --popover: #FFFFFF;
-  --popover-foreground: #050505;
+  --popover-foreground: #1C1C1E;
 
   --primary: var(--navy);
   --primary-foreground: var(--navy-foreground);
-  --secondary: #F0F2F5;
-  --secondary-foreground: #050505;
-  --muted: #F0F2F5;
-  --muted-foreground: #65676B;
+  --secondary: #EFEFF4;
+  --secondary-foreground: #1C1C1E;
+  --muted: #EFEFF4;
+  --muted-foreground: #5F6670;
   --accent: var(--orange);
   --accent-foreground: var(--orange-foreground);
   --destructive: #E53935;
   --destructive-foreground: #FFFFFF;
-  --border: #DADDE1;
-  --input: #DADDE1;
+  --border: #E3E3E8;
+  --input: #E3E3E8;
   --ring: var(--orange);
 
   --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.06);
@@ -184,119 +190,130 @@
   }
 }
 
-/*
- * Mobile-first global layout polish.
- * Narrows side gutters and softens oversized radii on width-constrained
- * top-level containers inside <main>, without touching forms, buttons,
- * dialogs, or other components that rely on their own px-4.
- * Desktop (sm+) layout is preserved because Tailwind's sm: utilities
- * win via the @media (min-width: 640px) cascade.
- */
-@media (max-width: 639px) {
-  /* Width-constrained section/page containers: reduce horizontal gutter */
-  main [class*="max-w-"].px-4,
-  main [class*="max-w-"].px-6 {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-  }
-  /* Soften oversized card radii so cards feel like a real mobile app */
-  main .rounded-3xl { border-radius: 1rem; }
-  main .rounded-2xl { border-radius: 0.875rem; }
-}
+/* ============================================================
+ * Tuungane redesign — Apple-style design system
+ * Navy = structure, Orange = action, Green = trust.
+ * Body text 16–17px, large titles with negative tracking,
+ * translucent chrome, grouped white cards on a light grey ground.
+ * ============================================================ */
 
-/* Mobile tap-target safety net: buttons and link-buttons inside main get a
-   44px minimum touch height on small screens. Excludes plain text links and
-   tiny inline icon triggers (data-icon-only). */
-@media (max-width: 639px) {
-  main button:not(.h-auto):not([data-icon-only]),
-  main a[role="button"]:not([data-icon-only]),
-  main [type="submit"]:not([data-icon-only]) {
-    min-height: 44px;
-  }
-}
-
-/*
- * Global typography base — boost font-size slightly for improved readability
- * across the entire app.
- */
 html {
-  font-size: 18px;
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
-
-@media (max-width: 639px) {
-  html {
-    /* Lift mobile rem base for optimal legibility */
-    font-size: 18.5px;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-  }
-  body {
-    line-height: 1.55;
-  }
-  /* Lift the smallest utility sizes to comfortable, readable floors. */
-  main .text-xs,
-  main .text-\[10px\],
-  main .text-\[11px\],
-  main .text-\[12px\] {
-    font-size: 0.85rem; /* ~15.7px */
-    line-height: 1.4rem;
-  }
-  main .text-sm {
-    font-size: 0.965rem; /* ~17.8px */
-    line-height: 1.5rem;
-  }
-  main .text-base {
-    font-size: 1.05rem;  /* ~19.4px */
-    line-height: 1.62rem;
-  }
-  /* Stronger contrast on muted text for outdoor / mobile use. */
-  main .text-muted-foreground {
-    color: #4b4f56;
-  }
+body {
+  line-height: 1.45;
+  font-feature-settings: "cv11", "ss01";
 }
 
-
-
-/*
- * Compact status/indicator pills — normalize small rounded-full <span> badges
- * (Near you, Same district, Flexible, Urgent, Featured, Work update, You, etc.)
- * to a single tight size across the whole app. Only targets <span> so real
- * pill-shaped buttons/links keep their tap size.
- */
-span.rounded-full.text-\[10px\]:not([data-hero-chip]),
-span.rounded-full.text-\[11px\]:not([data-hero-chip]),
-span.rounded-full.text-\[12px\]:not([data-hero-chip]),
-span.rounded-full.text-xs:not([data-hero-chip]) {
-  font-size: 11.5px !important;
-  line-height: 1.15rem !important;
-  padding-top: 1.5px !important;
-  padding-bottom: 1.5px !important;
-  padding-left: 7.5px !important;
-  padding-right: 7.5px !important;
-}
-
-/* Icons inside compact pills shrink to match. */
-span.rounded-full.text-\[10px\]:not([data-hero-chip]) svg,
-span.rounded-full.text-\[11px\]:not([data-hero-chip]) svg,
-span.rounded-full.text-\[12px\]:not([data-hero-chip]) svg,
-span.rounded-full.text-xs:not([data-hero-chip]) svg {
-  width: 12px !important;
-  height: 12px !important;
-}
-
-/* Override the mobile readability lift for these pills specifically. */
-@media (max-width: 639px) {
-  main span.rounded-full.text-\[10px\]:not([data-hero-chip]),
-  main span.rounded-full.text-\[11px\]:not([data-hero-chip]),
-  main span.rounded-full.text-\[12px\]:not([data-hero-chip]),
-  main span.rounded-full.text-xs:not([data-hero-chip]) {
-    font-size: 11.5px !important;
-    line-height: 1.15rem !important;
+@layer components {
+  /* Large iOS-style title */
+  .tg-title {
+    font-size: 34px;
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    color: var(--navy);
   }
+  .tg-h2 {
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--navy);
+  }
+  .tg-sub { font-size: 13px; color: var(--muted-foreground); }
+  .tg-card { background: #fff; border-radius: 16px; }
+  .tg-sep { height: 0.5px; background: rgba(60, 60, 67, 0.16); }
+
+  /* Translucent material for bars and floating chrome */
+  .tg-glass {
+    background: rgba(249, 249, 251, 0.82);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  .tg-glass-light {
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /* Pills used for filters and categories */
+  .tg-chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 14px; border-radius: 18px; flex-shrink: 0;
+    background: #fff; color: #1C1C1E; font-size: 14px; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 0 0 0.5px rgba(60, 60, 67, 0.2);
+    transition: transform 100ms ease-out, background-color 150ms ease;
+  }
+  .tg-chip:active { transform: scale(0.97); }
+  .tg-chip[data-active="true"] { background: var(--navy); color: #fff; box-shadow: none; }
+
+  /* Small status pill */
+  .tg-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+
+  /* Buttons */
+  .tg-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 50px; padding: 0 20px; border-radius: 14px;
+    background: var(--orange-ink); color: #fff; font-size: 17px; font-weight: 600;
+    transition: transform 100ms ease-out, filter 150ms ease, opacity 150ms ease;
+  }
+  .tg-btn:hover { filter: brightness(1.06); }
+  .tg-btn:active { transform: scale(0.97); }
+  .tg-btn:disabled, .tg-btn[aria-disabled="true"] { opacity: 0.45; }
+  .tg-btn-2 {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 50px; padding: 0 18px; border-radius: 14px;
+    background: rgba(11, 31, 58, 0.07); color: var(--navy); font-size: 16px; font-weight: 600;
+    transition: transform 100ms ease-out, background-color 150ms ease;
+  }
+  .tg-btn-2:hover { background: rgba(11, 31, 58, 0.1); }
+  .tg-btn-2:active { transform: scale(0.97); }
+  .tg-ibtn {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 40px; height: 40px; border-radius: 20px; background: #fff; color: var(--navy);
+    box-shadow: 0 0 0 0.5px rgba(60, 60, 67, 0.18);
+    transition: transform 100ms ease-out;
+  }
+  .tg-ibtn:active { transform: scale(0.94); }
+
+  /* Search field */
+  .tg-search {
+    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px;
+    border-radius: 12px; background: rgba(118, 118, 128, 0.12); color: var(--muted-foreground);
+  }
+  .tg-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 17px; color: #1C1C1E; }
+
+  /* Grouped list rows */
+  .tg-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+
+  /* Text inputs */
+  .tg-input {
+    min-height: 48px; width: 100%; border-radius: 12px; border: 0; background: #fff; padding: 0 14px;
+    font-size: 16px; box-shadow: 0 0 0 0.5px rgba(60, 60, 67, 0.2); outline: none;
+  }
+  .tg-input:focus { box-shadow: 0 0 0 2px var(--orange); }
+  .tg-input-soft {
+    min-height: 46px; width: 100%; border-radius: 12px; border: 0; background: rgba(118, 118, 128, 0.1); padding: 0 12px;
+    font-size: 16px; outline: none;
+  }
+  .tg-input-soft:focus { box-shadow: 0 0 0 2px var(--orange); }
+  textarea.tg-input, textarea.tg-input-soft { padding-top: 12px; padding-bottom: 12px; line-height: 1.45; }
+
+  .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
 }
 
-
-
-
+/* Reduced motion & transparency */
+@media (prefers-reduced-motion: reduce) {
+  .tg-btn, .tg-btn-2, .tg-chip, .tg-ibtn { transition: none; }
+  .tg-btn:active, .tg-btn-2:active, .tg-chip:active, .tg-ibtn:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tg-glass, .tg-glass-light { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

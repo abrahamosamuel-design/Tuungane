@@ -1,154 +1,88 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
-import {
-  ChevronRight,
-  Wrench,
-  Sparkles,
-  Building2,
-  Scissors,
-  Truck,
-  Car,
-  GraduationCap,
-  Camera,
-  ChefHat,
-  Laptop,
-  HeartPulse,
-  Sprout,
-  MoreHorizontal,
-} from "lucide-react";
-import { categories, ServiceCategory } from "@/data/categories";
-import { MobileSearchBar } from "@/components/MobileSearchBar";
-
-const iconMap: Record<string, any> = {
-  Wrench,
-  Sparkles,
-  Building2,
-  Scissors,
-  Truck,
-  Car,
-  GraduationCap,
-  Camera,
-  ChefHat,
-  Laptop,
-  HeartPulse,
-  Sprout,
-  MoreHorizontal,
-};
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { categories } from "@/data/categories";
+import { CATEGORY_ICONS } from "@/components/pages/services/ServicesDirectoryView";
+import { MoreHorizontal } from "lucide-react";
+import { LargeTitle } from "@/components/tg";
 
 export const Route = createFileRoute("/categories")({
+  staticData: { hideHeaderOnMobile: true },
   head: () => ({
     meta: [
       { title: "Service Categories — Tuungane" },
-      {
-        name: "description",
-        content: "Browse all service categories and find verified service providers across Uganda.",
-      },
+      { name: "description", content: "Browse all service categories and find verified service providers across Uganda." },
     ],
   }),
   component: CategoriesPage,
 });
 
+const TINTS = [
+  { bg: "#FFF1E8", fg: "#C2410C" },
+  { bg: "#EEF2F8", fg: "#0B1F3A" },
+  { bg: "#EAF6EE", fg: "#15803D" },
+];
+
+const totalTypes = categories.reduce((n, c) => n + c.subcategories.length, 0);
+
 function CategoriesPage() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const nav = useNavigate();
-
-  // Filter categories based on search
-  const filteredCategories = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    if (!term) return categories;
-
-    return categories.filter((c) => {
-      const matchName = c.name.toLowerCase().includes(term);
-      const matchBlurb = (c.blurb || "").toLowerCase().includes(term);
-      const matchSub = (c.subcategories || []).some((s) => s.toLowerCase().includes(term));
-      return matchName || matchBlurb || matchSub;
-    });
-  }, [searchTerm]);
-
-  const handleCategoryClick = (categorySlug: string) => {
-    nav({
-      to: "/",
-      search: { category: categorySlug } as never,
-    });
-  };
+  const [term, setTerm] = useState("");
+  const list = useMemo(() => {
+    const t = term.trim().toLowerCase();
+    if (!t) return categories;
+    return categories.filter(
+      (c) =>
+        c.name.toLowerCase().includes(t) ||
+        (c.blurb || "").toLowerCase().includes(t) ||
+        c.subcategories.some((s) => s.toLowerCase().includes(t)),
+    );
+  }, [term]);
 
   return (
-    <div className="min-h-screen bg-slate-50/70 pb-24 md:pb-16">
-      {/* Top Search Bar - Same header style as home */}
-      <div className="bg-white">
-        <div className="mx-auto max-w-3xl">
-          <MobileSearchBar
-            className="px-4 sm:px-6 py-3 bg-white"
-            placeholder="What service do you need?"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* Main Categories Section with matching header style */}
-      <main className="mx-auto max-w-3xl px-4 sm:px-6">
-        <div className="flex items-center justify-between px-2 sm:px-0 mb-4 mt-4">
-          <h2 className="font-display text-xl font-bold text-navy">All Categories</h2>
+    <div className="min-h-screen bg-background pb-8">
+      <div className="mx-auto w-full max-w-[1240px] md:px-2 md:pt-8">
+        <div className="flex flex-col gap-3 pt-5 md:pt-0">
+          <LargeTitle>Categories</LargeTitle>
+          <div className="px-4 md:max-w-[520px]">
+            <label className="tg-search">
+              <Search className="h-[18px] w-[18px]" />
+              <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder={`Search ${Math.floor(totalTypes / 10) * 10}+ service types`} aria-label="Search categories" />
+            </label>
+          </div>
         </div>
 
-        {filteredCategories.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-white p-8 text-center shadow-xs">
-            <p className="text-sm font-semibold text-navy">No categories found matching "{searchTerm}"</p>
-            <p className="mt-1 text-xs text-muted-foreground">Try a different search term or clear the filter.</p>
-            <button
-              onClick={() => setSearchTerm("")}
-              className="mt-4 rounded-xl bg-orange px-4 py-2 text-xs font-bold text-white shadow-xs cursor-pointer hover:brightness-110"
-            >
-              Clear search
-            </button>
+        {list.length === 0 ? (
+          <div className="px-4 pt-6">
+            <div className="tg-card px-4 py-8 text-center">
+              <div className="text-[16px] font-semibold text-navy">No categories match “{term}”</div>
+              <button className="mt-3 text-[15px] font-semibold text-orange-ink" onClick={() => setTerm("")}>Clear search</button>
+            </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
-            {filteredCategories.map((c: ServiceCategory) => {
-              const Icon = iconMap[c.icon] || Sparkles;
-
+          <div className="grid grid-cols-2 gap-3 px-4 py-[18px] md:grid-cols-4 md:gap-4">
+            {list.map((c, i) => {
+              const Icon = CATEGORY_ICONS[c.icon] || MoreHorizontal;
+              const tint = TINTS[i % TINTS.length];
               return (
-                <div
+                <Link
                   key={c.slug}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleCategoryClick(c.slug)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      handleCategoryClick(c.slug);
-                    }
-                  }}
-                  className="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl border border-border/40 bg-white shadow-xs transition-all duration-150 hover:border-orange/50 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
+                  to="/categories/$slug"
+                  params={{ slug: c.slug }}
+                  className="flex min-h-[110px] flex-col gap-2.5 rounded-[18px] bg-white p-3.5 text-inherit transition-transform active:scale-[0.98] md:min-h-[150px] md:p-5"
                 >
-                  {/* Category Circle Icon */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-navy group-hover:bg-orange/10 group-hover:text-orange transition-colors">
-                    <Icon className="h-5 w-5" />
-                  </div>
-
-                  {/* Category Name & Blurb */}
-                  <div className="flex flex-1 flex-col gap-0.5 min-w-0">
-                    <span className="text-sm font-bold text-navy tracking-tight truncate group-hover:text-orange transition-colors">
-                      {c.name}
-                    </span>
-                    <span className="text-[12px] text-muted-foreground line-clamp-1">
-                      {c.blurb || `${c.subcategories?.length || 0} services`}
-                    </span>
-                  </div>
-
-                  {/* Arrow — clicking opens the filtered service cards */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] font-semibold text-slate-400 hidden sm:inline">
-                      {c.subcategories?.length || 0} services
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-navy/40 group-hover:text-orange group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                </div>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: tint.bg, color: tint.fg }}>
+                    <Icon className="h-[22px] w-[22px]" />
+                  </span>
+                  <span className="text-[15px] font-semibold leading-tight tracking-[-0.01em] md:text-[17px]">{c.name}</span>
+                  <span className="mt-auto text-[13px] text-muted-foreground">
+                    {c.subcategories.length} {c.subcategories.length === 1 ? "service" : "services"}
+                  </span>
+                </Link>
               );
             })}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

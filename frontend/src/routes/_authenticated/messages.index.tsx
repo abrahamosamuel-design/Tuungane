@@ -176,7 +176,7 @@ function MessagesIndex() {
             </div>
             <div>
               <span className="text-xs font-semibold text-outline block">Total Escrow Value</span>
-              <span className="text-2xl font-bold text-navy-dark">KES {totalEscrow.toLocaleString()}</span>
+              <span className="text-2xl font-bold text-navy-dark">UGX {totalEscrow.toLocaleString()}</span>
             </div>
           </div>
           

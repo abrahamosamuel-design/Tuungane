@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, useMatchRoute, useParams, Link } from "@tanstack/react-router";
 import { useEffect, useState, createContext, useContext } from "react";
-import { MessageSquare, Briefcase, ShieldCheck } from "lucide-react";
+import { MessageSquare, Briefcase, ShieldCheck, Search } from "lucide-react";
 import { useMyCounts } from "@/components/Header";
 import { useAuth } from "@/hooks/use-auth";
 import { apiClient } from "@/lib/api";
@@ -40,6 +40,7 @@ type Profile = { id: string; full_name: string; avatar_url: string | null };
 type Req = { id: string; service_needed: string; title: string | null };
 
 export const Route = createFileRoute("/_authenticated/messages")({
+  staticData: { hideHeaderOnMobile: true },
   head: () => ({ meta: [{ title: "Messages & Booked Jobs — Tuungane" }] }),
   component: MessagesLayout,
 });
@@ -57,6 +58,7 @@ function MessagesLayout() {
   const [profiles, setProfiles] = useState<Map<string, Profile>>(new Map());
   const [requests, setRequests] = useState<Map<string, Req>>(new Map());
   const [msgLoaded, setMsgLoaded] = useState(false);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -86,56 +88,32 @@ function MessagesLayout() {
   }, [user?.id]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] bg-canvas-subtle lg:bg-transparent">
-      {/* ─── TOP HEADER & TOGGLE PILL ─── */}
-      <div className={`${hasId ? 'hidden' : 'block'} bg-surface-container-lowest border-b border-border-hairline sticky top-0 lg:top-[64px] z-30`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[9px] font-bold text-outline tracking-wider uppercase">Communication & Escrow Workspace</span>
-                <span className="text-border-hairline">·</span>
-                <span className="inline-flex items-center gap-1 bg-green/10 border border-green/30 px-1.5 py-0.5 rounded-full text-[9px] font-semibold text-green">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse"></span>
-                  Escrow Protection Live
-                </span>
-              </div>
-              <h1 className="text-xl font-bold text-navy-dark tracking-tight leading-tight">Messages & Booked Jobs</h1>
-              <p className="text-xs text-on-surface-variant max-w-2xl mt-0.5 hidden sm:block">
-                Manage your direct client conversations, service inquiries, and project communications.
-              </p>
-            </div>
-            {/* Segmented Control */}
-            <div className="bg-surface-alt p-1 rounded-xl flex items-center border border-border-hairline shadow-inner self-start md:self-auto shrink-0 scale-95 origin-right">
-              <Link
-                to="/messages"
-                onClick={() => setTab("messages")}
-                className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm transition-all duration-150 ${
-                  tab === "messages"
-                    ? "bg-surface-container-lowest text-navy-dark font-semibold shadow-sm"
-                    : "text-on-surface-variant hover:text-navy-dark font-medium"
-                }`}
-              >
-                <MessageSquare className={`h-4 w-4 ${tab === "messages" ? "text-orange" : "text-outline"}`} />
-                <span>Messages</span>
+    <div className="flex h-[calc(100dvh-84px)] flex-col bg-background lg:h-[calc(100dvh-64px)]">
+      {/* ─── TOP HEADER ─── */}
+      <div className={`${hasId ? 'hidden lg:block' : 'block'} bg-background lg:bg-transparent`}>
+        <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
+            <h1 className="tg-title">Messages</h1>
+            <div role="tablist" className="flex gap-2">
+              <Link to="/messages" role="tab" aria-selected={tab === "messages"} data-active={tab === "messages"}
+                onClick={() => setTab("messages")} className="tg-chip flex items-center gap-1.5">
+                <MessageSquare className="h-4 w-4" />Chats
               </Link>
-              <Link
-                to="/messages"
-                onClick={() => setTab("booked")}
-                className={`relative flex items-center gap-2 px-5 py-1.5 rounded-lg text-sm transition-all duration-150 ${
-                  tab === "booked"
-                    ? "bg-surface-container-lowest text-navy-dark font-semibold shadow-sm"
-                    : "text-on-surface-variant hover:text-navy-dark font-medium"
-                }`}
-              >
-                <Briefcase className={`h-4 w-4 ${tab === "booked" ? "text-orange" : "text-outline"}`} />
-                <span>Booked Jobs</span>
+              <Link to="/messages" role="tab" aria-selected={tab === "booked"} data-active={tab === "booked"}
+                onClick={() => setTab("booked")} className="tg-chip relative flex items-center gap-1.5">
+                <Briefcase className="h-4 w-4" />Booked jobs
                 {counts.activeRequests > 0 && (
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-orange ring-2 ring-surface-container-lowest"></span>
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-orange ring-2 ring-background" />
                 )}
               </Link>
             </div>
           </div>
+          {tab === "messages" && !hasId && (
+            <label className="tg-search mt-3 lg:hidden">
+              <Search className="h-[17px] w-[17px] text-muted-foreground" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" />
+            </label>
+          )}
         </div>
       </div>
 
@@ -143,16 +121,20 @@ function MessagesLayout() {
       <MessagesContext.Provider value={{ tab, setTab, isRoot, hasId }}>
         <main className={`flex flex-col flex-1 min-h-0 w-full max-w-7xl mx-auto ${tab === 'messages' ? 'px-0 lg:px-8 py-0 lg:py-4' : 'px-4 sm:px-6 lg:px-8 py-4'}`}>
           {tab === "messages" ? (
-            <div className="flex-1 min-h-0 w-full bg-surface-container-lowest border-0 lg:border border-border-hairline lg:rounded-2xl lg:shadow-sm flex flex-col lg:flex-row overflow-hidden">
+            <div className="flex-1 min-h-0 w-full bg-white lg:mt-3 lg:rounded-2xl flex flex-col lg:flex-row overflow-hidden">
               {/* LEFT COLUMN: Conversation List */}
               <aside className={`w-full lg:w-96 shrink-0 border-r-0 lg:border-r border-border-hairline flex-col bg-surface-container-lowest ${hasId ? 'hidden lg:flex' : 'flex'}`}>
-                <div className="p-4 border-b border-border-hairline bg-surface-container-lowest space-y-3">
-                   <div className="flex items-start gap-2 rounded-xl border border-green/30 bg-green/5 p-3 text-xs text-foreground/80">
-                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-green" />
-                     <p>For safety, keep communication on Tuungane.</p>
-                   </div>
+                <div className="space-y-2.5 p-3">
+                  <label className="tg-search hidden lg:flex">
+                    <Search className="h-[17px] w-[17px] text-muted-foreground" />
+                    <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" />
+                  </label>
+                  <div className="flex items-center gap-2 rounded-xl bg-green-soft px-3 py-2 text-[13px] text-[#166534]">
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    <span>For safety, keep communication on Tuungane.</span>
+                  </div>
                 </div>
-                <div className="flex-1 overflow-y-auto divide-y divide-border-hairline [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                <div className="scrollbar-none flex-1 divide-y-[0.5px] divide-[rgba(60,60,67,0.16)] overflow-y-auto">
                   {!msgLoaded && <p className="p-4 text-sm text-muted-foreground">Loading…</p>}
                   {msgLoaded && rows.length === 0 && (
                     <div className="p-4">
@@ -164,7 +146,13 @@ function MessagesLayout() {
                       />
                     </div>
                   )}
-                  {rows.map((r) => {
+                  {rows.filter((r) => {
+                    const t = query.trim().toLowerCase();
+                    if (!t) return true;
+                    const oid = r.customer_id === user?.id ? r.provider_id : r.customer_id;
+                    const o = profiles.get(oid);
+                    return `${o?.full_name ?? ""} ${r.last_message_preview ?? ""}`.toLowerCase().includes(t);
+                  }).map((r) => {
                     const otherId = r.customer_id === user?.id ? r.provider_id : r.customer_id;
                     const other = profiles.get(otherId);
                     const req = r.service_request_id ? requests.get(r.service_request_id) : null;
@@ -172,21 +160,21 @@ function MessagesLayout() {
                     const isActive = params.id === r.id;
                     
                     return (
-                      <Link key={r.id} to="/messages/$id" params={{ id: r.id }} className={`flex w-full min-w-0 items-start gap-3 p-3.5 transition-colors ${isActive ? 'bg-orange/5 border-l-4 border-orange' : 'hover:bg-surface-alt/70 border-l-4 border-transparent'}`}>
+                      <Link key={r.id} to="/messages/$id" params={{ id: r.id }} className={`flex w-full min-w-0 items-center gap-3 px-4 py-3 transition-colors ${isActive ? 'bg-orange-soft' : 'hover:bg-black/[0.02]'}`}>
                         <div className="relative shrink-0">
-                          <Avatar name={other?.full_name ?? "User"} url={other?.avatar_url ?? null} size={44} />
+                          <Avatar name={other?.full_name ?? "User"} url={other?.avatar_url ?? null} size={50} />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between mb-0.5">
-                            <span className="text-sm font-bold text-navy-dark truncate">{other?.full_name ?? "User"}</span>
-                            <span className="text-[11px] font-semibold text-outline">{timeAgo(r.last_message_at)}</span>
+                            <span className="truncate text-[16px] font-bold">{other?.full_name ?? "User"}</span>
+                            <span className={`shrink-0 text-[13px] ${unread > 0 ? "font-semibold text-orange-ink" : "text-muted-foreground"}`}>{timeAgo(r.last_message_at)}</span>
                           </div>
                           {req && (
                             <div className="inline-flex items-center gap-1 text-[11px] font-medium text-outline mb-1 truncate max-w-full">
                               <span className="truncate">Re: {req.title ?? req.service_needed}</span>
                             </div>
                           )}
-                          <p className={`text-xs line-clamp-1 ${unread > 0 ? 'text-navy-dark font-medium' : 'text-on-surface-variant'}`}>{r.last_message_preview ?? "Start the conversation"}</p>
+                          <p className={`line-clamp-1 text-[15px] ${unread > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{r.last_message_preview ?? "Start the conversation"}</p>
                         </div>
                         {unread > 0 && (
                           <div className="shrink-0 self-center ml-2">
