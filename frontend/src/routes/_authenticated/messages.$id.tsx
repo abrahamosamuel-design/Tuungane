@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { apiClient } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
-import { ArrowLeft, Send, ShieldCheck, Flag, Ban, Loader2, MapPin, ExternalLink, CheckCircle2, Star, Download, ChevronLeft, ChevronRight, Check, CheckCheck, Clock } from "lucide-react";
+import { ShieldCheck, Flag, Ban, Loader2, MapPin, CheckCircle2, Star, Download, ChevronLeft, ChevronRight, Check, CheckCheck, Clock, MoreHorizontal, ArrowUp, User as UserIcon } from "lucide-react";
 import { Avatar } from "@/components/social/Avatar";
 import { toast } from "sonner";
 import { markConversationRead } from "@/lib/messaging";
@@ -13,7 +13,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 export const Route = createFileRoute("/_authenticated/messages/$id")({
     staticData: {
       hideFooter: true,
-      hideBottomNavOnMobile: true
+      hideBottomNavOnMobile: true,
+      hideHeaderOnMobile: true,
     },
   head: () => ({ meta: [{ title: "Conversation — Tuungane" }] }),
   component: ConversationPage,
@@ -26,6 +27,7 @@ type Conv = {
   provider_id: string;
   status: string;
   provider_response_id: string | null;
+  direct_booking_id?: string | null;
 };
 
 type Msg = {
@@ -126,6 +128,9 @@ function ConversationPage() {
     return () => { active = false; clearInterval(interval); };
   }, [id, user?.id]);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length]);
@@ -191,136 +196,167 @@ function ConversationPage() {
   if (busy) return <><div className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted-foreground">Loading…</div></>;
   if (!conv) return <><div className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted-foreground">Conversation not found.</div></>;
 
+  const dayLabel = (iso: string) => {
+    const d = new Date(iso);
+    const today = new Date();
+    const y = new Date(); y.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return "Today";
+    if (d.toDateString() === y.toDateString()) return "Yesterday";
+    return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+  };
+  const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const otherName = serviceProfile?.name ?? other?.full_name ?? "User";
+  const bookingHref = conv.direct_booking_id ? "/direct-bookings/$id" : "/requests/$id";
+
   return (
     <>
-      <section className="w-full flex flex-1 min-h-0 flex-col bg-surface-container-lowest relative">
+      <section className="relative flex min-h-0 w-full flex-1 flex-col bg-background">
 
-        {/* Sticky header */}
-        <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-          <button onClick={() => navigate({ to: "/messages" })} className="lg:hidden rounded-full p-1.5 text-navy hover:bg-muted">
-            <ArrowLeft className="h-5 w-5" />
+        {/* Header */}
+        <div className="tg-glass sticky top-0 z-20 flex items-center gap-2 border-b-[0.5px] border-[rgba(60,60,67,0.18)] px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <button onClick={() => navigate({ to: "/messages" })} aria-label="Back to messages"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-orange-ink hover:bg-black/5 lg:hidden">
+            <ChevronLeft className="h-7 w-7" strokeWidth={2.2} />
           </button>
-          <Link to="/u/$id" params={{ id: other?.id ?? "" }} className="flex min-w-0 flex-1 items-center gap-2">
-            <Avatar name={other?.full_name ?? "User"} url={other?.avatar_url ?? null} size={36} />
+          <Link to="/u/$id" params={{ id: other?.id ?? "" }} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-0.5 lg:px-2">
+            <Avatar name={otherName} url={other?.avatar_url ?? null} size={40} />
             <div className="min-w-0">
-              <p className="truncate font-semibold text-navy">
-                {serviceProfile?.name ?? other?.full_name ?? "User"}
+              <p className="truncate text-[16px] font-semibold leading-tight text-navy">{otherName}</p>
+              <p className="truncate text-[12px] text-muted-foreground">
+                {serviceProfile && other?.full_name ? other.full_name
+                  : req ? `Re: ${req.title ?? req.service_needed}`
+                  : "Tap to view profile"}
               </p>
-              {serviceProfile ? (
-                <p className="truncate text-[11px] text-muted-foreground">
-                  Contacting: {serviceProfile.name}{other?.full_name ? ` · ${other.full_name}` : ""}
-                </p>
-              ) : req ? (
-                <p className="truncate text-[11px] text-muted-foreground">Re: {req.title ?? req.service_needed}</p>
-              ) : null}
             </div>
           </Link>
-
           {conv.service_request_id && (
-            <Link to="/requests/$id" params={{ id: conv.service_request_id }} className="hidden rounded-full border border-border px-3 py-1 text-xs font-semibold text-navy hover:border-orange sm:inline-flex">Open request</Link>
+            <Link to="/requests/$id" params={{ id: conv.service_request_id }} className="tg-chip hidden h-8 items-center text-[13px] sm:inline-flex">Open request</Link>
           )}
           {conv.direct_booking_id && (
-            <Link to="/direct-bookings/$id" params={{ id: conv.direct_booking_id }} className="hidden rounded-full border border-border px-3 py-1 text-xs font-semibold text-navy hover:border-orange sm:inline-flex">Open booking</Link>
+            <Link to="/direct-bookings/$id" params={{ id: conv.direct_booking_id }} className="tg-chip hidden h-8 items-center text-[13px] sm:inline-flex">Open booking</Link>
           )}
-          <button onClick={reportConversation} aria-label="Report" className="rounded-full p-2 text-muted-foreground hover:text-destructive"><Flag className="h-4 w-4" /></button>
-          <button onClick={blockOther} aria-label="Block" className="rounded-full p-2 text-muted-foreground hover:text-destructive"><Ban className="h-4 w-4" /></button>
-        </div>
-
-        {/* Thread container wrapping cards and messages */}
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-
-        {/* Request summary card — keeps messaging tied to the service request */}
-        {req && (
-          <div className="mb-2 rounded-xl bg-navy/5 lg:bg-surface-alt lg:border lg:border-border-hairline p-2.5 border-0 lg:shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="min-w-0 flex-1 flex flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-extrabold uppercase text-navy shadow-sm">{req.status.replace("_", " ")}</span>
-                  {(req.urgent_flag || req.urgency === "urgent" || req.urgency === "today") && (
-                    <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[9px] font-extrabold uppercase text-destructive">Urgent</span>
-                  )}
-                  <p className="text-sm font-bold text-navy leading-tight line-clamp-1 ml-1">{req.title || req.service_needed}</p>
-                </div>
-                
-                {/* Images row - mini version */}
-                {allImages.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-0.5">
-                    {allImages.map((url, idx) => (
-                      <img 
-                        key={idx} 
-                        src={url} 
-                        alt="Media" 
-                        onClick={() => setSelectedImageIndex(idx)}
-                        className="h-8 w-8 cursor-pointer rounded-md border border-black/5 object-cover transition-opacity hover:opacity-80" 
-                      />
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-navy/80">
-                  {req.quantity && <span>Qty: <span className="font-bold text-navy">{req.quantity}</span></span>}
-                  {req.price_total && <span>Total: <span className="font-bold text-navy">UGX {req.price_total.toLocaleString()}</span></span>}
-                  {req.location && <span className="inline-flex items-center gap-0.5"><MapPin className="h-3 w-3 text-orange" /> {req.location}</span>}
-                  {req.budget_range && <span>Budget: {req.budget_range}</span>}
-                </div>
-              </div>
-              
-              {/* Next-step shortcuts (link into request page where actions execute) */}
-              <div className="flex flex-wrap gap-1.5 shrink-0 self-start sm:self-center">
-                {conv.customer_id === user.id && req.status === "requested" && (
-                  <Link to={conv.direct_booking_id ? "/direct-bookings/$id" : "/requests/$id"} params={{ id: req.id }} className="rounded-full bg-navy px-2.5 py-1 text-[10px] font-semibold text-navy-foreground hover:brightness-110">
-                    {conv.direct_booking_id ? "View booking" : "Select provider"}
+          <div className="relative">
+            <button onClick={() => setMenuOpen((v) => !v)} aria-label="More options" aria-expanded={menuOpen}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-navy hover:bg-black/5">
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+            {menuOpen && (
+              <>
+                <button aria-hidden tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setMenuOpen(false)} />
+                <div className="absolute right-0 top-11 z-40 w-52 overflow-hidden rounded-2xl bg-white py-1 shadow-[0_12px_40px_rgba(11,31,58,0.18),0_0_0_0.5px_rgba(60,60,67,0.18)]">
+                  <Link to="/u/$id" params={{ id: other?.id ?? "" }} className="flex items-center gap-3 px-4 py-3 text-[15px] hover:bg-black/[0.03]">
+                    <UserIcon className="h-[18px] w-[18px] text-navy" />View profile
                   </Link>
-                )}
-                {conv.provider_id === user.id && req.status === "requested" && (
-                  <button onClick={() => setAcceptJobOpen(true)} className="rounded-full bg-green px-2.5 py-1 text-[10px] font-semibold text-white hover:brightness-110">
-                    <CheckCircle2 className="mr-1 inline h-3 w-3" /> Accept
+                  <button onClick={() => { setMenuOpen(false); void reportConversation(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] hover:bg-black/[0.03]">
+                    <Flag className="h-[18px] w-[18px] text-navy" />Report conversation
                   </button>
-                )}
-                {conv.provider_id === user.id && req.status === "accepted" && (
-                  <Link to={conv.direct_booking_id ? "/direct-bookings/$id" : "/requests/$id"} params={{ id: req.id }} className="rounded-full bg-navy px-2.5 py-1 text-[10px] font-semibold text-navy-foreground hover:brightness-110">
-                    <CheckCircle2 className="mr-1 inline h-3 w-3" /> Start
-                  </Link>
-                )}
-                {req.status === "in_progress" && (
-                  <Link to={conv.direct_booking_id ? "/direct-bookings/$id" : "/requests/$id"} params={{ id: req.id }} className="rounded-full bg-navy px-2.5 py-1 text-[10px] font-semibold text-navy-foreground hover:brightness-110">Complete</Link>
-                )}
-                {conv.customer_id === user.id && req.status === "completed" && (
-                  <Link to={conv.direct_booking_id ? "/direct-bookings/$id" : "/requests/$id"} params={{ id: req.id }} className="rounded-full bg-navy px-2.5 py-1 text-[10px] font-semibold text-navy-foreground hover:brightness-110">
-                    <Star className="mr-1 inline h-3 w-3" /> Review
-                  </Link>
-                )}
-              </div>
-            </div>
+                  <button onClick={() => { setMenuOpen(false); void blockOther(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] text-[#B42318] hover:bg-black/[0.03]">
+                    <Ban className="h-[18px] w-[18px]" />Block user
+                  </button>
+                </div>
+              </>
+            )}
           </div>
-        )}
-
-        {/* Trust note */}
-        <div className="mb-4 flex items-start gap-2.5 rounded-xl bg-green/10 p-3 text-xs font-medium text-green-700 border-0">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>For safety and verified reviews, keep key service details on Tuungane.</p>
         </div>
 
         {/* Thread */}
-        <div className="space-y-2">
+        <div className="scrollbar-none flex-1 overflow-y-auto px-3 pb-3 pt-3 sm:px-5">
+
+        {req && (
+          <div className="tg-card mx-auto mb-3 max-w-2xl p-3">
+            <div className="flex items-start gap-3">
+              {allImages.length > 0 ? (
+                <button onClick={() => setSelectedImageIndex(0)} className="relative shrink-0">
+                  <img src={allImages[0]} alt="" className="h-12 w-12 rounded-xl object-cover" />
+                  {allImages.length > 1 && (
+                    <span className="absolute -bottom-1 -right-1 rounded-full bg-navy px-1.5 text-[10px] font-bold text-white">+{allImages.length - 1}</span>
+                  )}
+                </button>
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full bg-[#EEF2F8] px-2 py-0.5 text-[11px] font-semibold capitalize text-navy">{req.status.replace("_", " ")}</span>
+                  {(req.urgent_flag || req.urgency === "urgent" || req.urgency === "today") && (
+                    <span className="rounded-full bg-[#FDECEC] px-2 py-0.5 text-[11px] font-semibold text-[#B42318]">Urgent</span>
+                  )}
+                </div>
+                <p className="mt-1 line-clamp-1 text-[15px] font-semibold text-navy">{req.title || req.service_needed}</p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-muted-foreground">
+                  {req.quantity && <span>Qty {req.quantity}</span>}
+                  {req.price_total && <span className="font-semibold text-navy">UGX {req.price_total.toLocaleString()}</span>}
+                  {req.location && <span className="inline-flex items-center gap-0.5"><MapPin className="h-3 w-3" />{req.location}</span>}
+                  {req.budget_range && <span>Budget {req.budget_range}</span>}
+                </div>
+              </div>
+            </div>
+            {(() => {
+              let action: ReactNode = null;
+              const cls = "tg-btn mt-3 h-10 w-full text-[15px]";
+              if (conv.customer_id === user.id && req.status === "requested")
+                action = <Link to={bookingHref} params={{ id: req.id }} className={cls}>{conv.direct_booking_id ? "View booking" : "Select provider"}</Link>;
+              else if (conv.provider_id === user.id && req.status === "requested")
+                action = <button onClick={() => setAcceptJobOpen(true)} className={`${cls} bg-green`}><CheckCircle2 className="h-4 w-4" />Accept job</button>;
+              else if (conv.provider_id === user.id && req.status === "accepted")
+                action = <Link to={bookingHref} params={{ id: req.id }} className={cls}>Start job</Link>;
+              else if (req.status === "in_progress")
+                action = <Link to={bookingHref} params={{ id: req.id }} className={cls}>Mark complete</Link>;
+              else if (conv.customer_id === user.id && req.status === "completed")
+                action = <Link to={bookingHref} params={{ id: req.id }} className={cls}><Star className="h-4 w-4" />Leave a review</Link>;
+              return action;
+            })()}
+          </div>
+        )}
+
+        <div className="mx-auto mb-3 flex max-w-md items-center justify-center gap-1.5 px-4 text-center text-[12px] text-[#166534]">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+          <span>Keep payments and key details on Tuungane for your safety.</span>
+        </div>
+
+        <div className="mx-auto flex max-w-2xl flex-col">
             {messages.length === 0 && (
-              <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No messages yet — say hello.</p>
+              <div className="mx-auto mt-10 flex max-w-xs flex-col items-center text-center">
+                <Avatar name={otherName} url={other?.avatar_url ?? null} size={64} />
+                <p className="mt-3 text-[16px] font-semibold text-navy">Say hello to {otherName}</p>
+                <p className="mt-1 text-[13px] text-muted-foreground">Describe what you need, when, and where.</p>
+              </div>
             )}
-            {messages.map((m) => {
+            {messages.map((m, i) => {
               const mine = m.sender_id === user.id;
+              const prev = messages[i - 1];
+              const next = messages[i + 1];
+              const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
+              const gap = (a?: Msg, b?: Msg) => !!a && !!b && a.sender_id === b.sender_id &&
+                Math.abs(new Date(b.created_at).getTime() - new Date(a.created_at).getTime()) < 5 * 60 * 1000 &&
+                new Date(a.created_at).toDateString() === new Date(b.created_at).toDateString();
+              const groupedWithPrev = !newDay && gap(prev, m);
+              const groupedWithNext = gap(m, next);
+              const radius = mine
+                ? `rounded-[20px] ${groupedWithPrev ? "rounded-tr-[6px]" : ""} ${groupedWithNext ? "rounded-br-[6px]" : "rounded-br-[6px]"}`
+                : `rounded-[20px] ${groupedWithPrev ? "rounded-tl-[6px]" : ""} ${groupedWithNext ? "rounded-bl-[6px]" : "rounded-bl-[6px]"}`;
               return (
-                <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-navy text-navy-foreground" : "bg-muted text-navy"}`}>
-                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                    <div className={`mt-1 flex items-center gap-1 text-[10px] ${mine ? "text-navy-foreground/70 justify-end" : "text-muted-foreground"}`}>
-                      <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                      {mine && (
-                        m._status === 'sending' ? <Clock className="h-3 w-3 opacity-70" /> :
-                        m.is_read ? <CheckCheck className="h-3 w-3 text-orange" /> :
-                        <Check className="h-3 w-3 opacity-70" />
-                      )}
+                <div key={m.id}>
+                  {newDay && (
+                    <div className="my-3 flex justify-center">
+                      <span className="rounded-full bg-black/[0.05] px-3 py-1 text-[12px] font-medium text-muted-foreground">{dayLabel(m.created_at)}</span>
+                    </div>
+                  )}
+                  <div className={`flex ${mine ? "justify-end" : "justify-start"} ${groupedWithPrev ? "mt-0.5" : "mt-2"}`}>
+                    <div className={`max-w-[78%] px-3.5 py-2 text-[16px] leading-snug ${radius} ${
+                      mine ? "bg-navy text-white" : "bg-white text-[#1C1C1E] shadow-[0_0_0_0.5px_rgba(60,60,67,0.12)]"
+                    } ${m._status === "sending" ? "opacity-70" : ""}`}>
+                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
                     </div>
                   </div>
+                  {!groupedWithNext && (
+                    <div className={`mt-1 flex items-center gap-1 px-1 text-[11px] text-muted-foreground ${mine ? "justify-end" : "justify-start"}`}>
+                      <span>{timeLabel(m.created_at)}</span>
+                      {mine && (
+                        m._status === "sending" ? <><Clock className="h-3 w-3" /><span>Sending</span></> :
+                        m.is_read ? <><CheckCheck className="h-3.5 w-3.5 text-orange-ink" /><span>Read</span></> :
+                        <><Check className="h-3.5 w-3.5" /><span>Sent</span></>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -328,20 +364,31 @@ function ConversationPage() {
           </div>
         </div>
 
-        {/* Composer footer */}
-        <div className="shrink-0 bg-background border-t border-border px-4 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pb-3">
-          <div className="mx-auto lg:max-w-none max-w-3xl flex items-end gap-2 rounded-full bg-muted/30 p-1.5 focus-within:bg-muted/50 focus-within:ring-2 focus-within:ring-navy/20 transition-all">
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-              rows={1}
-              maxLength={4000}
-              placeholder="Type a message…"
-              className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-4 py-2.5 text-sm focus:outline-none placeholder:text-muted-foreground/70"
-            />
-            <button onClick={send} disabled={sending || !text.trim()} aria-label="Send" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange text-orange-foreground shadow-sm hover:brightness-110 transition-all disabled:opacity-50">
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 ml-0.5" />}
+        {/* Composer */}
+        <div className="tg-glass shrink-0 border-t-[0.5px] border-[rgba(60,60,67,0.18)] px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex max-w-2xl items-end gap-2">
+            <div className="flex min-h-[44px] flex-1 items-end rounded-[22px] bg-white px-4 shadow-[0_0_0_0.5px_rgba(60,60,67,0.25)] focus-within:shadow-[0_0_0_1.5px_var(--orange)]">
+              <textarea
+                ref={inputRef}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  const el = e.target; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+                }}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 1024px)").matches) { e.preventDefault(); void send(); } }}
+                rows={1}
+                maxLength={4000}
+                placeholder="Message"
+                aria-label="Message"
+                className="max-h-32 w-full resize-none bg-transparent py-[11px] text-[16px] leading-[22px] outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+            <button onClick={() => { void send(); if (inputRef.current) inputRef.current.style.height = "auto"; }}
+              disabled={sending || !text.trim()} aria-label="Send"
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all duration-150 ${
+                text.trim() ? "scale-100 bg-orange-ink text-white shadow-[0_4px_12px_rgba(194,65,12,0.35)] active:scale-95" : "scale-95 bg-black/[0.08] text-muted-foreground"
+              }`}>
+              {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.6} />}
             </button>
           </div>
         </div>

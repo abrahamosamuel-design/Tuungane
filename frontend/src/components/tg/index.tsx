@@ -403,24 +403,19 @@ export function StatTile({ label, value, tone = "navy", icon }: { label: ReactNo
 }
 
 /** Tuungane wordmark used in headers. */
-export function Wordmark({ size = 22, ring = "#fff" }: { size?: number; ring?: string }) {
-  const dot = Math.round(size * 1.35);
+/** The real Tuungane logo (public/TUUNGANE-CLEAR.png, transparent). `size` ≈ the old wordmark text size. */
+export function Wordmark({ size = 22 }: { size?: number; ring?: string }) {
+  const h = Math.round(size * 2.1);
   return (
-    <span className="flex items-center gap-2 font-extrabold tracking-[-0.03em]" style={{ fontSize: size }}>
-      <span
-        aria-hidden
-        className="rounded-full"
-        style={{
-          width: dot,
-          height: dot,
-          background: "conic-gradient(from 200deg, #E8590C 0 55%, #0B1F3A 55% 100%)",
-          boxShadow: `inset 0 0 0 ${Math.round(dot * 0.23)}px ${ring}`,
-        }}
-      />
-      <span>
-        <span className="text-[#D9480F]">Tuun</span>
-        <span className="text-navy">gane</span>
-      </span>
-    </span>
+    <img
+      src="/TUUNGANE-CLEAR.png"
+      alt="Tuungane"
+      width={Math.round((h * 1001) / 249)}
+      height={h}
+      style={{ height: h, width: "auto" }}
+      className="block shrink-0 select-none"
+      draggable={false}
+      loading="eager"
+    />
   );
 }

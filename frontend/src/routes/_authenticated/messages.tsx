@@ -88,7 +88,7 @@ function MessagesLayout() {
   }, [user?.id]);
 
   return (
-    <div className="flex h-[calc(100dvh-84px)] flex-col bg-background lg:h-[calc(100dvh-64px)]">
+    <div className={`flex flex-col bg-background lg:h-[calc(100dvh-64px)] ${hasId ? "h-[100dvh]" : "h-[calc(100dvh-84px)]"}`}>
       {/* ─── TOP HEADER ─── */}
       <div className={`${hasId ? 'hidden lg:block' : 'block'} bg-background lg:bg-transparent`}>
         <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
