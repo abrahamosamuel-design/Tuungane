@@ -52,6 +52,7 @@ function MessagesLayout() {
   const isRoot = !!matchRoute({ to: "/messages", exact: true });
   const params = useParams({ strict: false }) as any;
   const hasId = !!params.id;
+  const chatViewport = useMobileChatViewport(hasId);
   const { user } = useAuth();
 
   const [rows, setRows] = useState<Row[]>([]);
@@ -88,7 +89,10 @@ function MessagesLayout() {
   }, [user?.id]);
 
   return (
-    <div className={`flex flex-col bg-background lg:h-[calc(100dvh-64px)] ${hasId ? "h-[100dvh]" : "h-[calc(100dvh-84px)]"}`}>
+    <div
+      className={`flex flex-col bg-background lg:static lg:h-[calc(100dvh-64px)] ${hasId ? "fixed inset-x-0 top-0 z-[60] h-[100dvh] lg:z-auto" : "h-[calc(100dvh-84px)]"}`}
+      style={chatViewport ? { height: chatViewport.height, transform: `translateY(${chatViewport.top}px)` } : undefined}
+    >
       {/* ─── TOP HEADER ─── */}
       <div className={`${hasId ? 'hidden lg:block' : 'block'} bg-background lg:bg-transparent`}>
         <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
@@ -200,4 +204,45 @@ function MessagesLayout() {
       </MessagesContext.Provider>
     </div>
   );
+}
+
+/**
+ * On phones, pins the open chat to the *visible* viewport so the on-screen keyboard
+ * only pushes up the composer — the header and thread stay put, and the page itself
+ * never scrolls behind the chat.
+ */
+function useMobileChatViewport(active: boolean) {
+  const [vp, setVp] = useState<{ height: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!active || typeof window === "undefined") { setVp(null); return; }
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const vv = window.visualViewport;
+    const update = () => {
+      if (mq.matches) { setVp(null); return; }
+      const height = vv ? vv.height : window.innerHeight;
+      const top = vv ? vv.offsetTop : 0;
+      setVp({ height, top });
+      // Undo any scroll the browser does to "reveal" the focused input.
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+    };
+    update();
+    const html = document.documentElement;
+    const prevOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = html.style.overflow;
+    document.body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    mq.addEventListener?.("change", update);
+    return () => {
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      mq.removeEventListener?.("change", update);
+      document.body.style.overflow = prevOverflow;
+      html.style.overflow = prevHtmlOverflow;
+    };
+  }, [active]);
+  return vp;
 }

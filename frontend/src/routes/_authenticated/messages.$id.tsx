@@ -135,6 +135,15 @@ function ConversationPage() {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length]);
 
+  // When the keyboard opens/closes, keep the latest message in view.
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!vv) return;
+    const onResize = () => endRef.current?.scrollIntoView({ block: "end" });
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, []);
+
   const send = async () => {
     if (!user || !conv) return;
     const body = text.trim();

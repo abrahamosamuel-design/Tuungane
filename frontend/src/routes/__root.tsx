@@ -75,7 +75,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover, interactive-widget=resizes-content" },
       { name: "google-site-verification", content: "DeizTKDdy9TTTpkKY2gn71Djks2MJ8BRfrhDKtLEmQ0" },
       { title: "Tuungane — Trusted Local Services, Verified Professionals & Community Marketplace in Uganda" },
       { name: "description", content: "Tuungane connects people in Uganda with trusted, verified local service providers, skilled tradespeople, businesses, and community service requests across Kampala, Wakiso, Entebbe, Jinja, Mbarara, Gulu, and nationwide. Browse services, post your skills, or request quotes directly." },
