@@ -291,7 +291,7 @@ export const getCompletionCode = async (req, res) => {
 export const getProviderContact = async (req, res) => {
   try {
     const { provider_id } = req.params;
-    const { data, error } = await supabaseAdmin.rpc("get_provider_contact", { _provider: provider_id }).maybeSingle();
+    const { data, error } = await getSupabaseUserClient(req).rpc("get_provider_contact", { _provider: provider_id }).maybeSingle();
     if (error) throw error;
     res.json({ data });
   } catch (err) {

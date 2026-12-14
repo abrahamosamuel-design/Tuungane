@@ -40,10 +40,12 @@ export function FollowButton({ providerUserId, onChange }: { providerUserId: str
         body: JSON.stringify({ provider_user_id: providerUserId })
       });
       
+      if (newStatus !== following) {
+        const next = Math.max(0, count + (newStatus ? 1 : -1));
+        setCount(next);
+        onChange?.(next);
+      }
       setFollowing(newStatus);
-      const diff = newStatus ? 1 : -1;
-      setCount((c) => c + diff);
-      onChange?.(count + diff);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to toggle follow");
     } finally {

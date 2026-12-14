@@ -26,6 +26,9 @@ router.get('/posts/:id', optionalAuth, getPostById);
 router.get('/posts/:id/interactions', optionalAuth, getPostInteractions);
 router.get('/posts/:id/comments', getPostComments);
 
+// Follower count is public; "following" is filled in when signed in.
+router.get('/follows/:provider_id', optionalAuth, getFollowStatus);
+
 router.use(requireAuth);
 
 router.post('/posts', addPost);
@@ -40,7 +43,6 @@ router.post('/reports', submitReport);
 router.post('/recommendations', addRecommendation);
 
 router.post('/reviews', upsertReview);
-router.get('/follows/:provider_id', getFollowStatus);
 router.post('/follows/toggle', toggleFollow);
 router.get('/saved_providers/:provider_id', getSavedProviderStatus);
 router.post('/saved_providers/toggle', toggleSavedProvider);

@@ -128,20 +128,23 @@ export const toggleFollow = async (req, res) => {
     const { provider_user_id } = req.body;
     if (!provider_user_id || provider_user_id === userId) return res.status(400).json({ error: "Invalid provider" });
 
-    const { data: existing } = await supabaseAdmin
+    // follows has no id column — its key is (follower_id, provider_user_id).
+    const { data: existing, error: findErr } = await supabaseAdmin
       .from("follows")
-      .select("id")
+      .select("follower_id")
       .eq("follower_id", userId)
       .eq("provider_user_id", provider_user_id)
       .maybeSingle();
+    if (findErr) throw findErr;
 
     if (existing) {
-      const { error } = await supabaseAdmin.from("follows").delete().eq("id", existing.id);
+      const { error } = await supabaseAdmin.from("follows").delete()
+        .eq("follower_id", userId).eq("provider_user_id", provider_user_id);
       if (error) throw error;
       res.json({ following: false });
     } else {
       const { error } = await supabaseAdmin.from("follows").insert({ follower_id: userId, provider_user_id });
-      if (error) throw error;
+      if (error && error.code !== '23505') throw error; // already following (double tap) is fine
       res.json({ following: true });
     }
   } catch (err) {

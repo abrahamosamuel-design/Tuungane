@@ -66,8 +66,9 @@ export async function getRevealablePhone(providerId: string): Promise<string | n
     // get_provider_contact is a SECURITY DEFINER RPC that enforces
     // phone_visibility + the active service-request contact gate
     // server-side. Returns no row when the viewer is not allowed.
-    const { data: res } = await apiClient(`/requests/provider_contact/${providerId}`);
-    return (res.data as { phone?: string | null } | null)?.phone ?? null;
+    // apiClient returns the JSON body, so `data` here is already the contact row.
+    const { data } = await apiClient<{ data: { phone?: string | null } | null }>(`/requests/provider_contact/${providerId}`);
+    return data?.phone ?? null;
   } catch {
     return null;
   }

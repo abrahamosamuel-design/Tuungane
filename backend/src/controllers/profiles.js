@@ -1128,7 +1128,7 @@ export const getProviderAuxData = async (req, res) => {
 
     let contact = null;
     if (userId) {
-      const { data: c } = await supabaseAdmin.rpc("get_provider_contact", { _provider: id }).maybeSingle();
+      const { data: c } = await getSupabaseUserClient(req).rpc("get_provider_contact", { _provider: id }).maybeSingle();
       contact = c || {};
     }
 
