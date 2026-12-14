@@ -41,6 +41,7 @@ import uploadRoutes from './routes/upload.js';
 import recoveryRoutes from './routes/recovery.js';
 import affiliateRoutes from './routes/affiliate.js';
 import providerReviewRoutes from './routes/provider_reviews.js';
+import savedRoutes from './routes/saved.js';
 
 // Basic health check route
 app.get('/api/health', (req, res) => {
@@ -65,6 +66,7 @@ app.use('/api/direct-bookings', directBookingRoutes);
 app.use('/api/opportunities', opportunitiesRoutes);
 app.use('/api/affiliate', affiliateRoutes);
 app.use('/api/provider-reviews', providerReviewRoutes);
+app.use('/api/saved', savedRoutes);
 
 import { startPushDispatcher } from './pushDispatcher.js';
 

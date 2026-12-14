@@ -1,10 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ServicesDirectoryView } from "@/components/pages/services/ServicesDirectoryView";
-import { LandingPage } from "@/components/pages/landing/LandingPage";
-import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/")({
-  staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobileUnauth: true },
+  staticData: { hideHeaderOnMobile: true },
   head: () => ({
     meta: [
       { title: "Tuungane — Connect to trusted services nearby" },
@@ -27,9 +25,8 @@ export const Route = createFileRoute("/")({
   component: IndexPage,
 });
 
+// Everyone — signed in or not — lands on the services home and can browse freely.
+// Posting, messaging, liking and commenting ask visitors to log in at that moment.
 function IndexPage() {
-  const { user, loading } = useAuth();
-  // Signed-in members land on the services home; visitors see the landing page.
-  if (!loading && !user) return <LandingPage />;
   return <ServicesDirectoryView />;
 }

@@ -126,6 +126,7 @@ export const toggleFollow = async (req, res) => {
   try {
     const userId = req.user.id;
     const { provider_user_id } = req.body;
+    if (!provider_user_id || provider_user_id === userId) return res.status(400).json({ error: "Invalid provider" });
 
     const { data: existing } = await supabaseAdmin
       .from("follows")
@@ -178,13 +179,15 @@ export const toggleSavedProvider = async (req, res) => {
 
     const { data: existing } = await supabaseAdmin
       .from("saved_providers")
-      .select("id")
+      .select("provider_user_id")
       .eq("user_id", userId)
       .eq("provider_user_id", provider_user_id)
       .maybeSingle();
 
     if (existing) {
-      const { error } = await supabaseAdmin.from("saved_providers").delete().eq("id", existing.id);
+      // saved_providers has no id column — its key is (user_id, provider_user_id)
+      const { error } = await supabaseAdmin.from("saved_providers").delete()
+        .eq("user_id", userId).eq("provider_user_id", provider_user_id);
       if (error) throw error;
       res.json({ saved: false });
     } else {

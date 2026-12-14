@@ -539,7 +539,7 @@ function NewProfile() {
                 {notEnoughCredits && (
                   <div className="mt-2 rounded-xl bg-orange-soft px-3 py-2 text-sm text-orange-ink">
                     You need {selectedBoost!.credits_required - (balance ?? 0)} more credits.{" "}
-                    <Link to="/me" search={{ tab: "credits" }} className="font-semibold underline">Top up</Link>
+                    <Link to="/me/credits" className="font-semibold underline">Top up</Link>
                   </div>
                 )}
               </section>

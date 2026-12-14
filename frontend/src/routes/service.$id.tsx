@@ -77,8 +77,6 @@ function ServiceDetailPage() {
   const [activeTab, setActiveTab] = useState<"timeline" | "reviews">("timeline");
   const [postDialogOpen, setPostDialogOpen] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [showAllReviews, setShowAllReviews] = useState(false);
-  const [showAllPosts, setShowAllPosts] = useState(false);
   const [selectedPkgIdx, setSelectedPkgIdx] = useState(0);
   
   const imageSliderRef = useRef<HTMLDivElement>(null);
@@ -374,6 +372,7 @@ function ServiceDetailPage() {
     requireAuth(
       async () => {
         if (!providerUserId) return toast.error("Messaging isn’t available for this provider yet.");
+        if (user?.id && user.id === providerUserId) return toast.error("This is your own service.");
         try {
           const convId = await startDirectConversation(providerUserId);
           nav({ to: "/messages/$id", params: { id: convId } });
@@ -456,7 +455,7 @@ function ServiceDetailPage() {
     <div className="space-y-3">
       {service.reviews?.length > 0 ? (
         <>
-          {(showAllReviews ? service.reviews : service.reviews.slice(0, 2)).map((r: any, idx: number) => {
+          {service.reviews.map((r: any, idx: number) => {
             let displayText = r.text || "";
             let mediaUrls: string[] = [];
             const mediaMatch = displayText.match(/\[MEDIA\](.*?)\[\/MEDIA\]/);
@@ -490,11 +489,6 @@ function ServiceDetailPage() {
               </div>
             );
           })}
-          {!showAllReviews && service.reviews.length > 2 ? (
-            <button type="button" onClick={() => setShowAllReviews(true)} className="tg-btn-2 h-11 w-full text-[15px]">
-              See all {service.reviews.length} reviews
-            </button>
-          ) : null}
         </>
       ) : (
         <p className="py-6 text-center text-[14px] text-muted-foreground">No reviews yet.</p>
@@ -506,14 +500,9 @@ function ServiceDetailPage() {
     <div className="space-y-4">
       {service.timeline_posts?.length > 0 ? (
         <>
-          {(showAllPosts ? service.timeline_posts : service.timeline_posts.slice(0, 1)).map((post: any) => (
-            <PostCard key={post.id} post={post} />
+          {service.timeline_posts.map((post: any) => (
+            <PostCard key={post.id} post={post} autoExpandComments />
           ))}
-          {!showAllPosts && service.timeline_posts.length > 1 ? (
-            <button type="button" onClick={() => setShowAllPosts(true)} className="tg-btn-2 h-11 w-full text-[15px]">
-              Show more posts ({service.timeline_posts.length - 1})
-            </button>
-          ) : null}
         </>
       ) : (
         <p className="py-6 text-center text-[14px] text-muted-foreground">No updates posted yet.</p>

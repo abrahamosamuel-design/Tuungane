@@ -38,7 +38,8 @@ export function useBoostPricing(boostType?: BoostType) {
     (async () => {
       try {
         const { data } = await apiClient(`/credits/boost-pricing${boostType ? `?type=${boostType}` : ""}`);
-        setPricing((data?.data ?? []) as BoostPricingRow[]);
+        // API answers { data: [...] }; apiClient returns that body, so `data` is the list.
+        setPricing((Array.isArray(data) ? data : data?.data ?? []) as BoostPricingRow[]);
       } catch (err) {
         console.error("Failed to fetch boost pricing", err);
       }
@@ -53,7 +54,7 @@ export function useActiveBoosts(entityType: string, entityId: string | null | un
     if (!entityId) { setBoosts([]); return; }
     try {
       const { data } = await apiClient(`/credits/active-boosts?entity_type=${entityType}&entity_id=${entityId}`);
-      setBoosts(((data?.data ?? []) as unknown) as BoostRow[]);
+      setBoosts(((Array.isArray(data) ? data : data?.data ?? []) as unknown) as BoostRow[]);
     } catch (err) {
       console.error("Failed to fetch active boosts", err);
     }
@@ -69,7 +70,7 @@ export async function activateBoost(pricingId: string, entityType: string, entit
       entityType,
       entityId,
     });
-    return data.data as string;
+    return (typeof data === "string" ? data : data?.data) as string;
   } catch (error: any) {
     const msg = (error.message || "").toLowerCase();
     if (msg.includes("requires_verification")) {

@@ -4,6 +4,10 @@
  */
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { useAuthGate } from "@/components/RequireAuthDialog";
 import { BadgeCheck, ChevronRight, Heart, MapPin, Zap } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { useBoostedSet } from "@/hooks/use-boosted-set";
@@ -157,10 +161,20 @@ export function useListings() {
     for (const s of services) (byProfile[s.profile_id] ||= []).push(s);
     const isBoosted = (id: string) => boostedSvc.has(id) || boostedProfile.has(id);
     const out: Listing[] = [];
+    const seenKeys = new Set<string>();
+    const seenLooks = new Set<string>();
+    const push = (l: Listing) => {
+      // Drop exact repeats and listings that look identical (same provider, title and photo).
+      const look = `${l.provider}|${l.title}|${l.cover ?? ""}`.toLowerCase();
+      if (seenKeys.has(l.key) || seenLooks.has(look)) return;
+      seenKeys.add(l.key);
+      seenLooks.add(look);
+      out.push(l);
+    };
     for (const p of profiles) {
       const svcs = byProfile[p.id] ?? [];
-      if (svcs.length) for (const s of svcs) out.push(toListing(p, s, isBoosted));
-      else out.push(toListing(p, undefined, isBoosted));
+      if (svcs.length) for (const s of svcs) push(toListing(p, s, isBoosted));
+      else push(toListing(p, undefined, isBoosted));
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,8 +199,64 @@ export function sortListings(list: Listing[], sort: SortKey) {
   const arr = list.slice();
   if (sort === "price_asc") arr.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
   else if (sort === "recent") arr.sort((a, b) => (b.service?.created_at || "").localeCompare(a.service?.created_at || ""));
-  else arr.sort((a, b) => Number(b.boosted) - Number(a.boosted) || Number(b.verified) - Number(a.verified));
+  else return mixListings(arr);
   return arr;
+}
+
+/** When a listing was posted (service first, then its profile). */
+export function postedAt(l: Listing): number {
+  const raw = l.service?.created_at || (l.profile as { created_at?: string }).created_at;
+  const t = raw ? Date.parse(raw) : NaN;
+  return Number.isFinite(t) ? t : 0;
+}
+
+/** A random seed that stays the same for this browser session, so the order doesn't jump on every render. */
+function sessionSeed(): number {
+  if (typeof window === "undefined") return 1;
+  try {
+    const k = "tg_feed_seed";
+    let v = window.sessionStorage.getItem(k);
+    if (!v) { v = String(Math.floor(Math.random() * 2 ** 31)); window.sessionStorage.setItem(k, v); }
+    return Number(v) || 1;
+  } catch {
+    return 1;
+  }
+}
+
+function seededShuffle<T>(arr: T[], seed: number): T[] {
+  const a = arr.slice();
+  let x = seed || 1;
+  const rnd = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 1_000_000) / 1_000_000; };
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Reorders so the same provider never appears twice in a row when it can be avoided. */
+function spreadByProvider(list: Listing[]): Listing[] {
+  const rest = list.slice();
+  const out: Listing[] = [];
+  while (rest.length) {
+    const prev = out[out.length - 1];
+    const idx = prev ? rest.findIndex((l) => l.profile.id !== prev.profile.id) : 0;
+    out.push(rest.splice(idx === -1 ? 0 : idx, 1)[0]);
+  }
+  return out;
+}
+
+/**
+ * Default feed order: anything posted in the last 24 hours first (newest first),
+ * then everything else in a random order for this session — spread out so the
+ * same provider's services don't sit next to each other.
+ */
+export function mixListings(list: Listing[]): Listing[] {
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  const fresh = list.filter((l) => postedAt(l) >= dayAgo).sort((a, b) => postedAt(b) - postedAt(a));
+  const freshKeys = new Set(fresh.map((l) => l.key));
+  const rest = seededShuffle(list.filter((l) => !freshKeys.has(l.key)), sessionSeed());
+  return [...spreadByProvider(fresh), ...spreadByProvider(rest)];
 }
 
 /* ---------- Cards ---------- */
@@ -247,12 +317,11 @@ export function ServiceTile({ l, saved, onToggleSave }: { l: Listing; saved?: bo
         <SaveHeart saved={saved} onToggle={onToggleSave} />
       </span>
       <span className="flex flex-col gap-0.5 px-3 pb-3 pt-2.5 md:p-3.5">
-        <span className="truncate text-[15px] font-semibold tracking-[-0.01em] md:text-[17px]">{l.title}</span>
-        <span className="flex items-center gap-1 truncate text-[12px] text-muted-foreground md:text-[14px]">
-          <span className="truncate">{l.provider}</span>
-          {l.verified ? <VerifiedTick /> : null}
+        <span className="line-clamp-2 text-[15px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[17px]">{l.title}</span>
+        <span className="mt-0.5 flex min-w-0 items-center gap-[3px] text-[12px] text-muted-foreground md:text-[14px]">
+          <MapPin className="h-[13px] w-[13px] shrink-0 md:h-[14px] md:w-[14px]" aria-hidden />
+          <span className="truncate">{l.location}</span>
         </span>
-        <span className="truncate text-[12px] text-muted-foreground md:text-[14px]">{l.location}</span>
         <span className="mt-1 text-[13px] font-bold text-navy md:text-[15px]">
           {l.priceLabel}
           {l.price && l.priceUnit ? <span className="font-normal text-muted-foreground"> {l.priceUnit}</span> : null}
@@ -369,28 +438,60 @@ export function FeatureWideCard({ l }: { l: Listing }) {
 }
 
 /** Saved-services state kept on the device (no account round-trip needed to heart). */
+const LOCAL_SAVED_KEY = "tg_saved_services";
+function readLocalSaved(): string[] {
+  if (typeof window === "undefined") return [];
+  try { return JSON.parse(localStorage.getItem(LOCAL_SAVED_KEY) || "[]"); } catch { return []; }
+}
+
+/**
+ * Hearted services, stored on the member's account so they follow them to any device.
+ * Visitors who aren't signed in are asked to log in. Hearts saved on this device before
+ * accounts were used are moved into the account the first time the member signs in.
+ */
 export function useSavedServices() {
-  const KEY = "tg_saved_services";
-  const [saved, setSaved] = useState<Set<string>>(() => {
-    if (typeof window === "undefined") return new Set();
-    try {
-      return new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
-    } catch {
-      return new Set();
-    }
-  });
-  const toggle = (id: string) => {
-    setSaved((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        localStorage.setItem(KEY, JSON.stringify(Array.from(next)));
-      } catch {
-        /* storage unavailable */
+  const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
+  const qc = useQueryClient();
+  const key = ["saved-ids", user?.id];
+
+  const { data } = useQuery({
+    queryKey: key,
+    enabled: !!user,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const local = readLocalSaved();
+      if (local.length) {
+        try {
+          await apiClient.post("/saved/services/import", { ids: local });
+          localStorage.removeItem(LOCAL_SAVED_KEY);
+        } catch { /* try again next time */ }
       }
-      return next;
+      const res = await apiClient<{ data: { services: string[]; providers: string[] } }>("/saved/ids");
+      return { services: new Set(res.data?.services ?? []), providers: new Set(res.data?.providers ?? []) };
+    },
+  });
+
+  const toggle = (id: string) => {
+    if (!user) {
+      requireAuth(undefined, { title: "Sign in to save services", message: "Create a free Tuungane account to keep a list of services you like." });
+      return;
+    }
+    const was = !!data?.services.has(id);
+    qc.setQueryData(key, (old: typeof data) => {
+      const services = new Set(old?.services ?? []);
+      if (was) services.delete(id); else services.add(id);
+      return { services, providers: old?.providers ?? new Set<string>() };
+    });
+    const req = was ? apiClient.delete(`/saved/services/${id}`) : apiClient.put(`/saved/services/${id}`, {});
+    req.then(() => {
+      qc.invalidateQueries({ queryKey: ["saved-list"] });
+      if (!was) toast.success("Saved", { description: "Find it under Profile › Saved." });
+    }).catch(() => {
+      qc.invalidateQueries({ queryKey: key });
+      toast.error("Couldn’t update your saved list");
     });
   };
-  return { has: (id: string) => saved.has(id), toggle };
+
+  return { has: (id: string) => !!data?.services.has(id), toggle, count: (data?.services.size ?? 0) + (data?.providers.size ?? 0) };
 }

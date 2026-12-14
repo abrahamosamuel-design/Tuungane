@@ -39,7 +39,7 @@ export function BoostDialog({ open, onClose, boostType, entityType, entityId, ti
     (async () => {
       try {
         const { data } = await apiClient(`/trust/badge?kind=${kind}&id=${entityId}`);
-        if (!cancelled) setIsVerified(VERIFIED_LEVELS.has(String(data?.data ?? "")));
+        if (!cancelled) setIsVerified(VERIFIED_LEVELS.has(String(typeof data === "string" ? data : data?.data ?? data ?? "")));
       } catch (err) {
         if (!cancelled) setIsVerified(false);
       }

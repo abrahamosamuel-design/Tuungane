@@ -282,7 +282,7 @@ export const browseProfiles = async (req, res) => {
   try {
     const { data: publicProfiles, error: pError } = await supabaseAdmin
       .from("public_profiles")
-      .select("id,owner_id,slug,name,profile_type,bio,avatar_url,cover_url,district,town,area,verified,is_featured")
+      .select("id,owner_id,slug,name,profile_type,bio,avatar_url,cover_url,district,town,area,verified,is_featured,created_at")
       .eq("suspended", false)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
@@ -294,7 +294,7 @@ export const browseProfiles = async (req, res) => {
     const [{ data: ps, error: sError }, { data: vssRows }] = await Promise.all([
       supabaseAdmin
         .from("profile_services")
-        .select("id,profile_id,user_profile_id,title,category_slug,subcategory,is_primary,price_type,price_fixed_ugx,price_min_ugx,price_max_ugx,price_currency,photos")
+        .select("id,profile_id,user_profile_id,title,category_slug,subcategory,is_primary,price_type,price_fixed_ugx,price_min_ugx,price_max_ugx,price_currency,photos,created_at")
         .eq("active", true)
         .order("is_primary", { ascending: false })
         .order("sort_order")
@@ -355,6 +355,7 @@ export const browseProfiles = async (req, res) => {
         price_max_ugx: v.price_max_ugx || null,
         price_currency: v.price_currency || "UGX",
         photos: v.media_urls || (v.cover_url ? [v.cover_url] : []),
+        created_at: v.created_at || null,
       });
     }
 
@@ -477,7 +478,19 @@ export const updateMyProfile = async (req, res) => {
 export const updateMyProfileFull = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { profilePatch, serviceProfilePatch } = req.body;
+    const pick = (obj, keys) => {
+      if (!obj || typeof obj !== 'object') return undefined;
+      const out = {};
+      for (const k of keys) if (obj[k] !== undefined) out[k] = obj[k];
+      return Object.keys(out).length ? out : undefined;
+    };
+    // Only fields a user may edit about themselves — never verification, roles or suspension flags.
+    const profilePatch = pick(req.body.profilePatch, ['full_name', 'bio', 'town', 'district', 'area', 'avatar_url']);
+    const serviceProfilePatch = pick(req.body.serviceProfilePatch, [
+      'business_name', 'bio', 'town', 'district', 'phone', 'whatsapp', 'email', 'years_experience', 'availability',
+      'areas_served', 'category_slug', 'subcategory', 'cover_url', 'header_url', 'price_type', 'price_fixed_ugx',
+      'price_min_ugx', 'price_max_ugx', 'price_currency', 'price_note',
+    ]);
 
     if (profilePatch) {
       const { error: e1 } = await supabaseAdmin.from("profiles").update(profilePatch).eq("id", userId);
@@ -1127,7 +1140,7 @@ export const getProviderAuxData = async (req, res) => {
 
     let query = supabaseAdmin
       .from("profile_services")
-      .select("id,title,description,active,is_primary,price_type,price_fixed_ugx,price_min_ugx,price_max_ugx,price_currency,price_note,price_guidance_ugx");
+      .select("id,title,description,active,is_primary,price_type,price_fixed_ugx,price_min_ugx,price_max_ugx,price_currency,price_note,price_guidance_ugx,photos,category_slug,subcategory");
 
     if (pubIds.length > 0) {
       query = query.or(`profile_id.in.(${pubIds.join(',')}),user_profile_id.eq.${id}`);

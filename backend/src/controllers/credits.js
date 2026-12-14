@@ -69,16 +69,34 @@ export async function getWallet(req, res) {
 export async function requestPurchase(req, res) {
   try {
     const userId = req.user.id;
-    const { package_id, package_name, credits, amount_ugx } = req.body;
+    const { package_id } = req.body;
+
+    // Price and credits always come from the package on file, never from the client.
+    const { data: pkg, error: pkgErr } = await supabaseAdmin
+      .from("credit_packages")
+      .select("id, name, credits, amount_ugx, active")
+      .eq("id", package_id)
+      .maybeSingle();
+    if (pkgErr) throw pkgErr;
+    if (!pkg || pkg.active === false) return res.status(400).json({ error: "That credit pack isn't available" });
+
+    const { data: pending } = await supabaseAdmin
+      .from("credit_purchase_requests")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("package_id", pkg.id)
+      .eq("status", "pending")
+      .limit(1);
+    if (pending && pending.length) return res.status(409).json({ error: "You already have a pending request for this pack" });
 
     const { data, error } = await supabaseAdmin
       .from("credit_purchase_requests")
       .insert({
         user_id: userId,
-        package_id,
-        package_name,
-        credits_requested: credits,
-        amount_ugx,
+        package_id: pkg.id,
+        package_name: pkg.name,
+        credits_requested: pkg.credits,
+        amount_ugx: pkg.amount_ugx,
         status: "pending"
       })
       .select("*")

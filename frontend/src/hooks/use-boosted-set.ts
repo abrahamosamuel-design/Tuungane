@@ -20,7 +20,7 @@ export function useBoostedSet(entityType: string, boostTypes: BoostType[]) {
       try {
         const { data } = await apiClient(`/credits/boosted-set?entity_type=${entityType}&types=${boostTypes.join(",")}`);
         if (cancelled) return;
-        setIds(new Set(((data?.data ?? []) as Array<{ entity_id: string }>).map((b) => b.entity_id)));
+        setIds(new Set(((Array.isArray(data) ? data : data?.data ?? []) as Array<{ entity_id: string }>).map((b) => b.entity_id)));
       } catch (err) {
         console.error("Failed to fetch boosted set", err);
       } finally {

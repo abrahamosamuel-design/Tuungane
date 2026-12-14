@@ -38,6 +38,7 @@ import {
   type Listing,
   matchesCategory,
   matchesSearch,
+  mixListings,
   ServiceRowItem,
   ServiceTile,
   sortListings,
@@ -108,6 +109,14 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [visible, setVisible] = useState(20);
   const [suggestVisible, setSuggestVisible] = useState(10);
+  // Rotates "Near you" and "Popular services" every 5 seconds (paused while the tab is hidden).
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") setTick((t) => t + 1);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (search.q !== undefined) setQ(search.q || "");
@@ -135,15 +144,20 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
     if (pricedOnly) list = list.filter((l) => !!l.price);
     list = filterByRadius(list, userLoc, locate, radiusKm);
     list = sortListings(list, sort);
-    if (sort === "popular" && userLoc) list = sortByProximity(list, userLoc, locate);
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listings, categorySlug, chipCat, sub, q, verifiedOnly, pricedOnly, radiusKm, sort, userLoc, mode, search.where]);
 
   const near = useMemo(() => {
-    if (!userLoc) return listings;
-    const within = filterByRadius(listings, userLoc, locate, radiusKm ?? 10);
-    return sortByProximity(within.length ? within : listings, userLoc, locate);
+    let base: Listing[];
+    if (!userLoc) base = mixListings(listings);
+    else {
+      const within = filterByRadius(listings, userLoc, locate, radiusKm ?? 10);
+      base = sortByProximity(within.length ? within : listings, userLoc, locate);
+    }
+    // One card per provider so the rotation shows different people.
+    const seen = new Set<string>();
+    return base.filter((l) => (seen.has(l.profile.id) ? false : (seen.add(l.profile.id), true)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listings, userLoc, radiusKm]);
 
@@ -159,12 +173,13 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
   /* ---------------- MOBILE ---------------- */
 
   const mobileHome = () => {
-    const hero = near.find((l) => l.boosted) || near[0];
-    const popular = filtered.filter((l) => l !== hero).slice(0, 3);
-    const used = new Set([hero?.key, ...popular.map((p) => p.key)]);
-    const sponsored = boosted.filter((l) => !used.has(l.key)).slice(0, 8);
-    sponsored.forEach((s) => used.add(s.key));
-    const allSuggested = sortByProximity(filtered.filter((l) => !used.has(l.key)), userLoc, locate);
+    const nearPool = near.slice(0, 8);
+    const hero = nearPool.length ? nearPool[tick % nearPool.length] : undefined;
+    const popularPool = filtered.slice(0, 12);
+    const popular = rotateWindow(popularPool, 3, tick);
+    const used = new Set(popularPool.map((p) => p.key));
+    const sponsored = boosted.slice(0, 8);
+    const allSuggested = filtered.filter((l) => !used.has(l.key));
     const suggested = allSuggested.slice(0, suggestVisible);
     return (
       <div className="md:hidden">
@@ -180,7 +195,12 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
                 <MessagesIconLink />
                 <NotificationsBell />
               </div>
-            ) : null}
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Link to="/login" className="flex h-9 items-center px-2 text-[15px] font-semibold text-navy">Log in</Link>
+                <Link to="/login" search={{ tab: "signup" } as never} className="tg-btn h-9 rounded-full px-3.5 text-[14px]">Join free</Link>
+              </div>
+            )}
           </div>
           <h1 className="tg-title">
             Find trusted
@@ -223,7 +243,7 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
                     <Link to="/services" className="text-orange-ink">See all</Link>
                   </span>
                 </div>
-                <div className="px-4"><FeatureHeroCard l={hero} /></div>
+                <div className="px-4"><div key={hero.key} className="tg-fade-in"><FeatureHeroCard l={hero} /></div></div>
               </>
             ) : null}
 
@@ -231,7 +251,7 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
               <>
                 <SectionHeader title="Popular services" action={{ label: "See all", to: "/services" }} className="pt-6" />
                 <div className="px-4">
-                  <GroupList>{popular.map((l) => <ServiceRowItem key={l.key} l={l} />)}</GroupList>
+                  <GroupList key={popular.map((l) => l.key).join("|")} className="tg-fade-in">{popular.map((l) => <ServiceRowItem key={l.key} l={l} />)}</GroupList>
                 </div>
               </>
             ) : null}
@@ -418,8 +438,9 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
   /* ---------------- DESKTOP ---------------- */
 
   const desktop = () => {
-    const featured = mode === "home" ? filtered.find((l) => l.boosted) || filtered[0] : undefined;
-    const grid = filtered.filter((l) => l !== featured);
+    const featuredPool = mode === "home" ? (userLoc ? near : filtered).slice(0, 8) : [];
+    const featured = featuredPool.length ? featuredPool[tick % featuredPool.length] : undefined;
+    const grid = filtered;
     const activeChip = categorySlug || chipCat;
     return (
       <main className="mx-auto hidden w-full max-w-[1320px] px-6 pb-16 pt-8 md:block">
@@ -494,7 +515,7 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
               <EmptyCard title="No services match your search" sub="Try a different term or clear your filters." action={<button className="tg-btn-2 h-10 text-[15px]" onClick={clearFilters}>Clear filters</button>} />
             ) : (
               <>
-                {featured ? <FeatureWideCard l={featured} /> : null}
+                {featured ? <div key={featured.key} className="tg-fade-in"><FeatureWideCard l={featured} /></div> : null}
                 <div className="mb-3.5 mt-8 flex items-baseline justify-between first:mt-0">
                   <h2 className="text-[26px] font-bold tracking-[-0.02em] text-navy">{mode === "home" ? "Popular services" : `${filtered.length} services`}</h2>
                   {radiusKm && userLoc ? <span className="text-[15px] text-muted-foreground">Showing results within {radiusKm} km</span> : null}
@@ -544,4 +565,13 @@ function AutoLoadMore({ onLoad }: { onLoad: () => void }) {
       <button type="button" className="tg-btn-2 w-full" onClick={() => cb.current()}>Load more services</button>
     </div>
   );
+}
+
+/** A `size`-long slice of `pool` that moves forward by `size` each tick, wrapping around. */
+function rotateWindow<T>(pool: T[], size: number, tick: number): T[] {
+  if (pool.length <= size) return pool;
+  const start = (tick * size) % pool.length;
+  const out: T[] = [];
+  for (let i = 0; i < size; i++) out.push(pool[(start + i) % pool.length]);
+  return out;
 }

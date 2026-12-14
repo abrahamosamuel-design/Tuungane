@@ -47,9 +47,13 @@ import { Route as AuthenticatedAffiliatePayoutsRouteImport } from './routes/_aut
 import { Route as AuthenticatedAffiliateSellRouteImport } from './routes/_authenticated/affiliate.sell'
 import { Route as AuthenticatedBusinessesNewRouteImport } from './routes/_authenticated/businesses.new'
 import { Route as AuthenticatedDirectBookingsIdRouteImport } from './routes/_authenticated/direct-bookings.$id'
+import { Route as AuthenticatedMeBoostRouteImport } from './routes/_authenticated/me_.boost'
+import { Route as AuthenticatedMeCreditsRouteImport } from './routes/_authenticated/me_.credits'
+import { Route as AuthenticatedMeEditRouteImport } from './routes/_authenticated/me_.edit'
 import { Route as AuthenticatedMeJobsRouteImport } from './routes/_authenticated/me_.jobs'
 import { Route as AuthenticatedMePrivacyRouteImport } from './routes/_authenticated/me_.privacy'
 import { Route as AuthenticatedMeReviewsRouteImport } from './routes/_authenticated/me_.reviews'
+import { Route as AuthenticatedMeSavedRouteImport } from './routes/_authenticated/me_.saved'
 import { Route as AuthenticatedMeServicesRouteImport } from './routes/_authenticated/me_.services'
 import { Route as AuthenticatedMessagesIndexRouteImport } from './routes/_authenticated/messages.index'
 import { Route as AuthenticatedMessagesIdRouteImport } from './routes/_authenticated/messages.$id'
@@ -267,6 +271,21 @@ const AuthenticatedDirectBookingsIdRoute =
     path: '/direct-bookings/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMeBoostRoute = AuthenticatedMeBoostRouteImport.update({
+  id: '/me_/boost',
+  path: '/me/boost',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeCreditsRoute = AuthenticatedMeCreditsRouteImport.update({
+  id: '/me_/credits',
+  path: '/me/credits',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeEditRoute = AuthenticatedMeEditRouteImport.update({
+  id: '/me_/edit',
+  path: '/me/edit',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMeJobsRoute = AuthenticatedMeJobsRouteImport.update({
   id: '/me_/jobs',
   path: '/me/jobs',
@@ -280,6 +299,11 @@ const AuthenticatedMePrivacyRoute = AuthenticatedMePrivacyRouteImport.update({
 const AuthenticatedMeReviewsRoute = AuthenticatedMeReviewsRouteImport.update({
   id: '/me_/reviews',
   path: '/me/reviews',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeSavedRoute = AuthenticatedMeSavedRouteImport.update({
+  id: '/me_/saved',
+  path: '/me/saved',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMeServicesRoute = AuthenticatedMeServicesRouteImport.update({
@@ -428,9 +452,13 @@ export interface FileRoutesByFullPath {
   '/affiliate/sell': typeof AuthenticatedAffiliateSellRoute
   '/businesses/new': typeof AuthenticatedBusinessesNewRoute
   '/direct-bookings/$id': typeof AuthenticatedDirectBookingsIdRoute
+  '/me/boost': typeof AuthenticatedMeBoostRoute
+  '/me/credits': typeof AuthenticatedMeCreditsRoute
+  '/me/edit': typeof AuthenticatedMeEditRoute
   '/me/jobs': typeof AuthenticatedMeJobsRoute
   '/me/privacy': typeof AuthenticatedMePrivacyRoute
   '/me/reviews': typeof AuthenticatedMeReviewsRoute
+  '/me/saved': typeof AuthenticatedMeSavedRoute
   '/me/services': typeof AuthenticatedMeServicesRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/notifications/$id': typeof AuthenticatedNotificationsIdRoute
@@ -488,9 +516,13 @@ export interface FileRoutesByTo {
   '/affiliate/sell': typeof AuthenticatedAffiliateSellRoute
   '/businesses/new': typeof AuthenticatedBusinessesNewRoute
   '/direct-bookings/$id': typeof AuthenticatedDirectBookingsIdRoute
+  '/me/boost': typeof AuthenticatedMeBoostRoute
+  '/me/credits': typeof AuthenticatedMeCreditsRoute
+  '/me/edit': typeof AuthenticatedMeEditRoute
   '/me/jobs': typeof AuthenticatedMeJobsRoute
   '/me/privacy': typeof AuthenticatedMePrivacyRoute
   '/me/reviews': typeof AuthenticatedMeReviewsRoute
+  '/me/saved': typeof AuthenticatedMeSavedRoute
   '/me/services': typeof AuthenticatedMeServicesRoute
   '/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/notifications/$id': typeof AuthenticatedNotificationsIdRoute
@@ -551,9 +583,13 @@ export interface FileRoutesById {
   '/_authenticated/affiliate/sell': typeof AuthenticatedAffiliateSellRoute
   '/_authenticated/businesses/new': typeof AuthenticatedBusinessesNewRoute
   '/_authenticated/direct-bookings/$id': typeof AuthenticatedDirectBookingsIdRoute
+  '/_authenticated/me_/boost': typeof AuthenticatedMeBoostRoute
+  '/_authenticated/me_/credits': typeof AuthenticatedMeCreditsRoute
+  '/_authenticated/me_/edit': typeof AuthenticatedMeEditRoute
   '/_authenticated/me_/jobs': typeof AuthenticatedMeJobsRoute
   '/_authenticated/me_/privacy': typeof AuthenticatedMePrivacyRoute
   '/_authenticated/me_/reviews': typeof AuthenticatedMeReviewsRoute
+  '/_authenticated/me_/saved': typeof AuthenticatedMeSavedRoute
   '/_authenticated/me_/services': typeof AuthenticatedMeServicesRoute
   '/_authenticated/messages/$id': typeof AuthenticatedMessagesIdRoute
   '/_authenticated/notifications/$id': typeof AuthenticatedNotificationsIdRoute
@@ -614,9 +650,13 @@ export interface FileRouteTypes {
     | '/affiliate/sell'
     | '/businesses/new'
     | '/direct-bookings/$id'
+    | '/me/boost'
+    | '/me/credits'
+    | '/me/edit'
     | '/me/jobs'
     | '/me/privacy'
     | '/me/reviews'
+    | '/me/saved'
     | '/me/services'
     | '/messages/$id'
     | '/notifications/$id'
@@ -674,9 +714,13 @@ export interface FileRouteTypes {
     | '/affiliate/sell'
     | '/businesses/new'
     | '/direct-bookings/$id'
+    | '/me/boost'
+    | '/me/credits'
+    | '/me/edit'
     | '/me/jobs'
     | '/me/privacy'
     | '/me/reviews'
+    | '/me/saved'
     | '/me/services'
     | '/messages/$id'
     | '/notifications/$id'
@@ -736,9 +780,13 @@ export interface FileRouteTypes {
     | '/_authenticated/affiliate/sell'
     | '/_authenticated/businesses/new'
     | '/_authenticated/direct-bookings/$id'
+    | '/_authenticated/me_/boost'
+    | '/_authenticated/me_/credits'
+    | '/_authenticated/me_/edit'
     | '/_authenticated/me_/jobs'
     | '/_authenticated/me_/privacy'
     | '/_authenticated/me_/reviews'
+    | '/_authenticated/me_/saved'
     | '/_authenticated/me_/services'
     | '/_authenticated/messages/$id'
     | '/_authenticated/notifications/$id'
@@ -1057,6 +1105,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDirectBookingsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/me_/boost': {
+      id: '/_authenticated/me_/boost'
+      path: '/me/boost'
+      fullPath: '/me/boost'
+      preLoaderRoute: typeof AuthenticatedMeBoostRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me_/credits': {
+      id: '/_authenticated/me_/credits'
+      path: '/me/credits'
+      fullPath: '/me/credits'
+      preLoaderRoute: typeof AuthenticatedMeCreditsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me_/edit': {
+      id: '/_authenticated/me_/edit'
+      path: '/me/edit'
+      fullPath: '/me/edit'
+      preLoaderRoute: typeof AuthenticatedMeEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/me_/jobs': {
       id: '/_authenticated/me_/jobs'
       path: '/me/jobs'
@@ -1076,6 +1145,13 @@ declare module '@tanstack/react-router' {
       path: '/me/reviews'
       fullPath: '/me/reviews'
       preLoaderRoute: typeof AuthenticatedMeReviewsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/me_/saved': {
+      id: '/_authenticated/me_/saved'
+      path: '/me/saved'
+      fullPath: '/me/saved'
+      preLoaderRoute: typeof AuthenticatedMeSavedRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/me_/services': {
@@ -1243,9 +1319,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAffiliateSellRoute: typeof AuthenticatedAffiliateSellRoute
   AuthenticatedBusinessesNewRoute: typeof AuthenticatedBusinessesNewRoute
   AuthenticatedDirectBookingsIdRoute: typeof AuthenticatedDirectBookingsIdRoute
+  AuthenticatedMeBoostRoute: typeof AuthenticatedMeBoostRoute
+  AuthenticatedMeCreditsRoute: typeof AuthenticatedMeCreditsRoute
+  AuthenticatedMeEditRoute: typeof AuthenticatedMeEditRoute
   AuthenticatedMeJobsRoute: typeof AuthenticatedMeJobsRoute
   AuthenticatedMePrivacyRoute: typeof AuthenticatedMePrivacyRoute
   AuthenticatedMeReviewsRoute: typeof AuthenticatedMeReviewsRoute
+  AuthenticatedMeSavedRoute: typeof AuthenticatedMeSavedRoute
   AuthenticatedMeServicesRoute: typeof AuthenticatedMeServicesRoute
   AuthenticatedNotificationsIdRoute: typeof AuthenticatedNotificationsIdRoute
   AuthenticatedNotificationsPreferencesRoute: typeof AuthenticatedNotificationsPreferencesRoute
@@ -1279,9 +1359,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAffiliateSellRoute: AuthenticatedAffiliateSellRoute,
   AuthenticatedBusinessesNewRoute: AuthenticatedBusinessesNewRoute,
   AuthenticatedDirectBookingsIdRoute: AuthenticatedDirectBookingsIdRoute,
+  AuthenticatedMeBoostRoute: AuthenticatedMeBoostRoute,
+  AuthenticatedMeCreditsRoute: AuthenticatedMeCreditsRoute,
+  AuthenticatedMeEditRoute: AuthenticatedMeEditRoute,
   AuthenticatedMeJobsRoute: AuthenticatedMeJobsRoute,
   AuthenticatedMePrivacyRoute: AuthenticatedMePrivacyRoute,
   AuthenticatedMeReviewsRoute: AuthenticatedMeReviewsRoute,
+  AuthenticatedMeSavedRoute: AuthenticatedMeSavedRoute,
   AuthenticatedMeServicesRoute: AuthenticatedMeServicesRoute,
   AuthenticatedNotificationsIdRoute: AuthenticatedNotificationsIdRoute,
   AuthenticatedNotificationsPreferencesRoute:

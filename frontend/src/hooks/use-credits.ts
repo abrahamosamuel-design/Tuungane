@@ -25,8 +25,9 @@ export function useCreditWallet() {
     queryFn: async () => {
       if (!userId) return null;
       try {
+        // API answers { data: { balance } }
         const { data } = await apiClient("/credits/wallet");
-        return data?.data?.balance ?? 0;
+        return Number(data?.balance ?? data?.data?.balance ?? 0);
       } catch (e) {
         return 0;
       }

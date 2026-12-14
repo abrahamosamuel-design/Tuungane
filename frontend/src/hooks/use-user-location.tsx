@@ -36,7 +36,7 @@ type UserLocationContextValue = {
   loading: boolean;
   requestingGeo: boolean;
   updateLocation: (patch: Partial<UserLocation>) => Promise<UserLocation>;
-  requestBrowserLocation: () => Promise<UserLocation | null>;
+  requestBrowserLocation: (opts?: { silent?: boolean }) => Promise<UserLocation | null>;
 };
 
 const UserLocationContext = createContext<UserLocationContextValue | null>(null);
@@ -114,8 +114,10 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
-  const requestBrowserLocation = useCallback(async (): Promise<UserLocation | null> => {
+  const requestBrowserLocation = useCallback(async (opts?: { silent?: boolean }): Promise<UserLocation | null> => {
+    const silent = !!opts?.silent;
     if (typeof navigator === "undefined" || !navigator.geolocation) {
+      if (silent) return null;
       toast.error("Location not supported", {
         description: "Your browser doesn't support geolocation. Enter your area manually.",
       });
@@ -130,6 +132,7 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
         const fp = (document as unknown as { featurePolicy?: { allowsFeature?: (f: string) => boolean } }).featurePolicy;
         const allowed = fp?.allowsFeature ? fp.allowsFeature("geolocation") : true;
         if (!allowed) {
+          if (silent) return null;
           toast.error("Location blocked in preview", {
             description: "Open the published site in your browser to use current location, or enter your area manually.",
           });
@@ -148,21 +151,22 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
           const geo = await reverseGeocode(lat, lng);
           const patch: Partial<UserLocation> = { latitude: lat, longitude: lng };
           if (geo) {
-            const cur = locationRef.current ?? {};
-            if (!cur.country && geo.country) patch.country = geo.country;
-            if (!cur.region && geo.region) patch.region = geo.region;
-            if (!cur.district && geo.district) patch.district = geo.district;
-            if (!cur.city && geo.city) patch.city = geo.city;
-            if (!cur.town && geo.town) patch.town = geo.town;
-            if (!cur.area && geo.area) patch.area = geo.area;
+            // A fresh fix always wins: the user may have moved since last time.
+            if (geo.country) patch.country = geo.country;
+            if (geo.region) patch.region = geo.region;
+            if (geo.district) patch.district = geo.district;
+            if (geo.city) patch.city = geo.city;
+            if (geo.town) patch.town = geo.town;
+            if (geo.area) patch.area = geo.area;
           }
           const next = await updateLocation(patch);
           setRequestingGeo(false);
-          toast.success("Location updated");
+          if (!silent) toast.success("Location updated");
           resolve(next);
         },
         (err) => {
           setRequestingGeo(false);
+          if (silent) { resolve(null); return; }
           if (err.code === 1) {
             toast.error("Location permission denied", {
               description: "Allow location access in your browser settings, or enter your area manually.",
@@ -182,10 +186,33 @@ export function UserLocationProvider({ children }: { children: ReactNode }) {
           }
           resolve(null);
         },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
+        { enableHighAccuracy: false, timeout: silent ? 15000 : 8000, maximumAge: silent ? 0 : 60000 },
       );
     });
   }, [updateLocation]);
+
+  // Refresh the location every time the app is opened (and when it comes back to the
+  // foreground after a while), so "Near you" always reflects where the user is now.
+  // Runs silently: no toasts, and never re-prompts someone who has said no.
+  const lastAutoRef = useRef(0);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof navigator === "undefined" || !navigator.geolocation) return;
+    if (loading) return; // wait for the saved profile location to load first
+    let cancelled = false;
+    const refresh = async () => {
+      if (cancelled || Date.now() - lastAutoRef.current < 10 * 60 * 1000) return;
+      try {
+        const perm = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
+        if (perm?.state === "denied") return;
+      } catch { /* Permissions API not available — just try */ }
+      lastAutoRef.current = Date.now();
+      void requestBrowserLocation({ silent: true });
+    };
+    const t = window.setTimeout(refresh, 800);
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { cancelled = true; window.clearTimeout(t); document.removeEventListener("visibilitychange", onVisible); };
+  }, [loading, user?.id, requestBrowserLocation]);
 
   // Memoize context value so identity only changes when state actually changes.
   const value = useMemo<UserLocationContextValue>(

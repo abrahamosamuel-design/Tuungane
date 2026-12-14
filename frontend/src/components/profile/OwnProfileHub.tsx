@@ -2,11 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Settings, Camera, Loader2, Coins, Zap, Sparkles, ClipboardList, Star, Link2, Bell, Lock,
-  Eye, MessageSquare, LogOut, CheckCircle2, ChevronRight,
+  Eye, MessageSquare, LogOut, CheckCircle2, ChevronRight, Heart,
 } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { Avatar, GroupList, ListRow, Pill } from "@/components/tg";
 import { useMyCounts } from "@/components/Header";
+import { useSavedServices } from "@/components/tg/listings";
 
 type Props = {
   userId: string;
@@ -28,6 +29,7 @@ type Props = {
 
 export function OwnProfileHub(p: Props) {
   const counts = useMyCounts();
+  const saved = useSavedServices();
 
   const { data: myServices = [] } = useQuery({
     queryKey: ["my-services", p.userId],
@@ -80,7 +82,7 @@ export function OwnProfileHub(p: Props) {
       <div className="mx-auto max-w-2xl">
         <div className="flex items-center justify-between px-4 pt-5">
           <h1 className="tg-title">Profile</h1>
-          <Link to="/me" search={{ tab: "settings" }} aria-label="Settings" className="tg-ibtn">
+          <Link to="/settings" aria-label="Settings" className="tg-ibtn">
             <Settings className="h-5 w-5" />
           </Link>
         </div>
@@ -107,7 +109,7 @@ export function OwnProfileHub(p: Props) {
                 {p.verified && <Pill tone="navy"><CheckCircle2 className="h-3 w-3" />Verified provider</Pill>}
               </div>
             </div>
-            <Link to="/me" search={{ tab: "settings" }} className="text-[15px] font-medium text-orange-ink">Edit</Link>
+            <Link to="/me/edit" className="text-[15px] font-medium text-orange-ink">Edit</Link>
           </div>
           <div>
             <div className="flex justify-between text-[13px] font-semibold">
@@ -131,14 +133,14 @@ export function OwnProfileHub(p: Props) {
               <Coins className="h-4 w-4 text-orange-ink" />Credits
             </div>
             <div className="mt-1 text-[26px] font-bold tracking-tight text-navy">{(p.balance ?? 0).toLocaleString()}</div>
-            <Link to="/me" search={{ tab: "credits" }} className="text-[14px] font-semibold text-orange-ink">Buy credits</Link>
+            <Link to="/me/credits" className="text-[14px] font-semibold text-orange-ink">Buy credits</Link>
           </div>
           <div className="tg-card p-3.5">
             <div className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
               <Zap className="h-4 w-4 text-orange-ink" />Boosts
             </div>
             <div className="mt-1 text-[26px] font-bold tracking-tight text-navy">{activeBoosts} active</div>
-            <Link to="/me/services" className="text-[14px] font-semibold text-orange-ink">Boost a listing</Link>
+            <Link to="/me/boost" className="text-[14px] font-semibold text-orange-ink">Boost a listing</Link>
           </div>
         </div>
 
@@ -148,6 +150,8 @@ export function OwnProfileHub(p: Props) {
           <ListRow to="/me/jobs" icon={<ClipboardList className="h-[17px] w-[17px]" />} iconBg="#15803D" label="My jobs" badge={newJobs || undefined} />
           <ListRow to="/me/reviews" icon={<Star className="h-[17px] w-[17px]" />} iconBg="#B45309" label="Reviews"
             value={<span className="text-[15px] text-muted-foreground">{p.totalReviews > 0 ? `★ ${p.avgRating.toFixed(1)}` : "None yet"}</span>} />
+          <ListRow to="/me/saved" icon={<Heart className="h-[17px] w-[17px]" />} iconBg="#DB2777" label="Saved"
+            value={<span className="text-[15px] text-muted-foreground">{saved.count}</span>} />
           <ListRow to="/affiliate" icon={<Link2 className="h-[17px] w-[17px]" />} iconBg="#7C3AED" label="Affiliate"
             value={aff ? <span className="text-[13px] font-semibold text-[#166534]">UGX {Number(aff.earned_month || 0).toLocaleString()}</span> : undefined} />
           <ListRow to="/notifications" icon={<Bell className="h-[17px] w-[17px]" />} iconBg="#DC2626" label="Notifications" badge={counts.notifications || undefined} />

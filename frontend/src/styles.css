@@ -317,3 +317,8 @@ body {
 @media (prefers-reduced-transparency: reduce) {
   .tg-glass, .tg-glass-light { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* Gentle cross-fade for rotating content (Near you, Popular) */
+@keyframes tg-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.tg-fade-in { animation: tg-fade-in 420ms cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .tg-fade-in { animation: none; } }
