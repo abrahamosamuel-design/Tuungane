@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "../lib/supabaseClient.js";
+import { getSupabaseUserClient } from "./messages.js";
 
 export async function getPackages(req, res) {
   try {
@@ -202,7 +203,23 @@ export const activateBoost = async (req, res) => {
     const { pricingId, entityType, entityId } = req.body;
     const userId = req.user.id;
 
-    const { data, error } = await supabaseAdmin.rpc('create_boost', {
+    // You can only boost your own listings.
+    if (entityType === 'profile_service') {
+      const { data: svc } = await supabaseAdmin.from('profile_services')
+        .select('id, profile_id, user_profile_id').eq('id', entityId).maybeSingle();
+      if (!svc) return res.status(404).json({ error: 'Service not found' });
+      let owns = svc.user_profile_id === userId;
+      if (!owns && svc.profile_id) {
+        const { data: pp } = await supabaseAdmin.from('public_profiles').select('owner_id').eq('id', svc.profile_id).maybeSingle();
+        owns = pp?.owner_id === userId;
+      }
+      if (!owns) return res.status(403).json({ error: 'You can only boost your own services' });
+    }
+
+    // create_boost reads auth.uid() to know who pays, so it must run as the signed-in
+    // user (with their token), not with the service-role key — that gave "not authenticated".
+    const supabaseUser = getSupabaseUserClient(req);
+    const { data, error } = await supabaseUser.rpc('create_boost', {
       _pricing_id: pricingId,
       _entity_type: entityType,
       _entity_id: entityId,

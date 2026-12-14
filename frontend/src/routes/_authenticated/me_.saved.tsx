@@ -135,7 +135,7 @@ function SavedPage() {
                       {s.location ? (
                         <span className="mt-0.5 flex min-w-0 items-center gap-[3px] text-[12px] text-muted-foreground"><MapPin className="h-[13px] w-[13px] shrink-0" /><span className="truncate">{s.location}</span></span>
                       ) : null}
-                      <span className="mt-1 text-[13px] font-bold text-navy">{priceLabel(s)}</span>
+                      <span className="mt-1 text-[13px] font-bold text-orange-ink">{priceLabel(s)}</span>
                     </span>
                   </Link>
                   <button type="button" onClick={() => removeService(s)} aria-label={`Remove ${s.title} from saved`}

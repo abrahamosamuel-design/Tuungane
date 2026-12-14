@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/me_/boost")({
   component: BoostPage,
 });
 
-type Svc = { id: string; title: string; photos?: string[] | null; active: boolean; boost_expires_at?: string | null };
+type Svc = { id: string; title: string; photos?: string[] | null; active: boolean; boost_expires_at?: string | null; profile?: { id: string; name: string; isPersonal?: boolean } | null };
 
 const daysLeft = (iso?: string | null) => {
   if (!iso) return 0;
@@ -42,6 +42,18 @@ function BoostPage() {
     enabled: !!user,
   });
   const live = services.filter((s) => s.active);
+  // Every service you own — yours as an individual and each business page's — grouped by who offers it.
+  const groups = (() => {
+    const m = new Map<string, { key: string; label: string; personal: boolean; items: Svc[] }>();
+    for (const s of services) {
+      const personal = !s.profile || !!s.profile.isPersonal;
+      const k = personal ? "me" : s.profile!.id;
+      if (!m.has(k)) m.set(k, { key: k, label: personal ? "As an individual" : s.profile!.name || "Business page", personal, items: [] });
+      m.get(k)!.items.push(s);
+    }
+    return Array.from(m.values()).sort((a, b) => Number(b.personal) - Number(a.personal))
+      .map((g) => ({ ...g, items: g.items.slice().sort((a, b) => Number(b.active) - Number(a.active)) }));
+  })();
 
   useEffect(() => { if (!svcId && live.length) setSvcId((live.find((s) => !daysLeft(s.boost_expires_at)) ?? live[0]).id); }, [live, svcId]);
   useEffect(() => { if (!planId && plans.length) setPlanId(plans[Math.min(1, plans.length - 1)].id); }, [plans, planId]);
@@ -80,13 +92,29 @@ function BoostPage() {
         <div className="px-4 pb-2 pt-[18px]"><h2 className="tg-h2 text-[18px]">1. Pick a service</h2></div>
         {isLoading ? (
           <div className="px-4"><SkeletonBlock className="h-40" /></div>
-        ) : live.length === 0 ? (
-          <div className="mx-4"><EmptyCard title="No live services to boost" sub="List a service first, or switch a hidden one back on." action={<Link to="/profiles/new" className="tg-btn h-10 px-4 text-[15px]">List a service</Link>} /></div>
+        ) : services.length === 0 ? (
+          <div className="mx-4"><EmptyCard title="No services to boost yet" sub="List a service first, then come back to boost it." action={<Link to="/profiles/new" className="tg-btn h-10 px-4 text-[15px]">List a service</Link>} /></div>
         ) : (
+          <div className="flex flex-col gap-3">
+          {groups.map((g) => (
+          <div key={g.key}>
+          <div className="px-5 pb-1.5 text-[13px] font-semibold uppercase tracking-[0.03em] text-muted-foreground">{g.label}</div>
           <GroupList className="mx-4">
-            {live.map((s) => {
+            {g.items.map((s) => {
               const on = s.id === svcId;
               const left = daysLeft(s.boost_expires_at);
+              if (!s.active) {
+                return (
+                  <div key={s.id} className="flex w-full items-center gap-3 bg-white px-3.5 py-2.5 opacity-60">
+                    {s.photos?.[0] ? <img src={s.photos[0]} alt="" className="h-12 w-12 shrink-0 rounded-[10px] object-cover grayscale" />
+                      : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-background text-muted-foreground"><ImageIcon className="h-5 w-5" /></span>}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{s.title}</span>
+                      <span className="block text-[12px] text-muted-foreground">Hidden — <Link to="/me/services" className="font-semibold text-orange-ink">turn it on</Link> to boost</span>
+                    </span>
+                  </div>
+                );
+              }
               return (
                 <button key={s.id} type="button" role="radio" aria-checked={on} onClick={() => { setSvcId(s.id); setDone(null); }}
                   className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-left ${on ? "bg-[#FFF8F3]" : "bg-white"}`}>
@@ -101,6 +129,9 @@ function BoostPage() {
               );
             })}
           </GroupList>
+          </div>
+          ))}
+          </div>
         )}
 
         <div className="px-4 pb-2 pt-5"><h2 className="tg-h2 text-[18px]">2. Choose how long</h2></div>

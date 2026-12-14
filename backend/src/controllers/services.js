@@ -344,7 +344,7 @@ export const getMyServices = async (req, res) => {
     // First, get all public profiles owned by the user
     const { data: profiles } = await supabaseAdmin
       .from('public_profiles')
-      .select('id, name, avatar_url, slug')
+      .select('id, name, avatar_url, slug, profile_type')
       .eq('owner_id', userId);
       
     const profileIds = profiles ? profiles.map(p => p.id) : [];
@@ -412,7 +412,9 @@ export const getMyServices = async (req, res) => {
     const enrichedServices = userServices.map(s => {
       let profileData = null;
       if (s.profile_id && profiles) {
-        profileData = profiles.find(p => p.id === s.profile_id);
+        const pp = profiles.find(p => p.id === s.profile_id);
+        // A member's own "individual" public profile counts as them, not a business page.
+        profileData = pp ? { ...pp, isPersonal: pp.profile_type === 'individual' } : null;
       } else if (s.user_profile_id && personalProfile) {
         profileData = {
           id: personalProfile.id,

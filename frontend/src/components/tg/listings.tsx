@@ -318,9 +318,9 @@ export function ServiceTile({ l, saved, onToggleSave }: { l: Listing; saved?: bo
           <MapPin className="h-[13px] w-[13px] shrink-0 md:h-[14px] md:w-[14px]" aria-hidden />
           <span className="truncate">{l.location}</span>
         </span>
-        <span className="mt-1 text-[13px] font-bold text-navy md:text-[15px]">
+        <span className="mt-1 text-[13px] font-bold text-orange-ink md:text-[15px]">
           {l.priceLabel}
-          {l.price && l.priceUnit ? <span className="font-normal text-muted-foreground"> {l.priceUnit}</span> : null}
+          {l.price && l.priceUnit ? <span className="font-normal"> {l.priceUnit}</span> : null}
         </span>
       </span>
     </Link>
