@@ -42,18 +42,8 @@ function BoostPage() {
     enabled: !!user,
   });
   const live = services.filter((s) => s.active);
-  // Every service you own — yours as an individual and each business page's — grouped by who offers it.
-  const groups = (() => {
-    const m = new Map<string, { key: string; label: string; personal: boolean; items: Svc[] }>();
-    for (const s of services) {
-      const personal = !s.profile || !!s.profile.isPersonal;
-      const k = personal ? "me" : s.profile!.id;
-      if (!m.has(k)) m.set(k, { key: k, label: personal ? "As an individual" : s.profile!.name || "Business page", personal, items: [] });
-      m.get(k)!.items.push(s);
-    }
-    return Array.from(m.values()).sort((a, b) => Number(b.personal) - Number(a.personal))
-      .map((g) => ({ ...g, items: g.items.slice().sort((a, b) => Number(b.active) - Number(a.active)) }));
-  })();
+  // Every service you own, live ones first; hidden ones show greyed so you know why they can't be boosted.
+  const allServices = services.slice().sort((a, b) => Number(b.active) - Number(a.active));
 
   useEffect(() => { if (!svcId && live.length) setSvcId((live.find((s) => !daysLeft(s.boost_expires_at)) ?? live[0]).id); }, [live, svcId]);
   useEffect(() => { if (!planId && plans.length) setPlanId(plans[Math.min(1, plans.length - 1)].id); }, [plans, planId]);
@@ -95,12 +85,8 @@ function BoostPage() {
         ) : services.length === 0 ? (
           <div className="mx-4"><EmptyCard title="No services to boost yet" sub="List a service first, then come back to boost it." action={<Link to="/profiles/new" className="tg-btn h-10 px-4 text-[15px]">List a service</Link>} /></div>
         ) : (
-          <div className="flex flex-col gap-3">
-          {groups.map((g) => (
-          <div key={g.key}>
-          <div className="px-5 pb-1.5 text-[13px] font-semibold uppercase tracking-[0.03em] text-muted-foreground">{g.label}</div>
           <GroupList className="mx-4">
-            {g.items.map((s) => {
+            {allServices.map((s) => {
               const on = s.id === svcId;
               const left = daysLeft(s.boost_expires_at);
               if (!s.active) {
@@ -129,9 +115,6 @@ function BoostPage() {
               );
             })}
           </GroupList>
-          </div>
-          ))}
-          </div>
         )}
 
         <div className="px-4 pb-2 pt-5"><h2 className="tg-h2 text-[18px]">2. Choose how long</h2></div>
