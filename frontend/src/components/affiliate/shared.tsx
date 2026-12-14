@@ -94,7 +94,7 @@ export function AffHeader({ backTo, hideHow }: { backTo?: string; hideHow?: bool
   return (
     <BackBar
       to={backTo ?? (user ? `/u/${user.id}` : "/")}
-      label={backTo ? "Affiliate" : "Profile"}
+      label={backTo ? "Promote & Earn" : "Profile"}
       right={hideHow ? undefined : <Link to="/affiliate/how" className="flex h-11 items-center px-2.5 text-[17px] text-orange-ink">How it works</Link>}
     />
   );
@@ -107,7 +107,7 @@ export function AffTabs({ current }: { current: "products" | "links" | "payouts"
     { key: "payouts", label: "Payouts", to: "/affiliate/payouts" },
   ] as const;
   return (
-    <div role="tablist" aria-label="Affiliate sections" className="flex gap-2 px-4 pt-4">
+    <div role="tablist" aria-label="Promote & Earn sections" className="flex gap-2 px-4 pt-4">
       {tabs.map((t) => (
         <Link key={t.key} to={t.to} role="tab" aria-selected={current === t.key} data-active={current === t.key}
           className="tg-chip flex items-center">{t.label}</Link>

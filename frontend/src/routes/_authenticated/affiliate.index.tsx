@@ -10,7 +10,7 @@ import { AffHeader, AffTabs, type AffProduct, compact, copyLink, displayUrl, fmt
 
 export const Route = createFileRoute("/_authenticated/affiliate/")({
   staticData: { hideHeaderOnMobile: true },
-  head: () => ({ meta: [{ title: "Affiliate — Tuungane" }] }),
+  head: () => ({ meta: [{ title: "Promote & Earn — Tuungane" }] }),
   component: AffiliateHome,
 });
 
@@ -49,7 +49,7 @@ function AffiliateHome() {
       <div className="mx-auto max-w-2xl">
         <AffHeader />
         <div className="px-4 pt-0.5">
-          <h1 className="tg-title">Affiliate</h1>
+          <h1 className="tg-title">Promote &amp; Earn</h1>
           <p className="mt-1 text-[15px] text-muted-foreground">Promote products on your social media and earn per click and per view.</p>
         </div>
 
@@ -91,7 +91,7 @@ function AffiliateHome() {
 
         <div className="flex flex-col gap-3 px-4">
           {isLoading && [0, 1, 2].map((i) => <SkeletonBlock key={i} className="h-36" />)}
-          {error && <EmptyCard title="Affiliate isn’t available yet" sub={error instanceof Error ? error.message : "Please try again later."} />}
+          {error && <EmptyCard title="Promote & Earn isn’t available yet" sub={error instanceof Error ? error.message : "Please try again later."} />}
           {!isLoading && !error && products.length === 0 && (
             <EmptyCard title="No products to promote right now" sub="New products from providers will show up here." />
           )}
@@ -144,7 +144,7 @@ function AffiliateHome() {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange text-white"><ShoppingBag className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold text-navy">Have a product to promote?</span>
-              <span className="block text-[13px] text-muted-foreground">Set your pay per click and view, and affiliates share it.</span>
+              <span className="block text-[13px] text-muted-foreground">Set your pay per click and view, and promoters share it.</span>
             </span>
             <ChevronRight className="h-[18px] w-[18px] text-orange-ink" />
           </Link>

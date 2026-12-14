@@ -10,7 +10,7 @@ import { AffHeader, type AffLink, compact, copyLink, displayUrl, fmt, platformSt
 
 export const Route = createFileRoute("/_authenticated/affiliate/links/$id")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
-  head: () => ({ meta: [{ title: "Affiliate link — Tuungane" }] }),
+  head: () => ({ meta: [{ title: "Promotion link — Tuungane" }] }),
   component: LinkDetailPage,
 });
 

@@ -152,7 +152,7 @@ export function OwnProfileHub(p: Props) {
             value={<span className="text-[15px] text-muted-foreground">{p.totalReviews > 0 ? `★ ${p.avgRating.toFixed(1)}` : "None yet"}</span>} />
           <ListRow to="/me/saved" icon={<Heart className="h-[17px] w-[17px]" />} iconBg="#DB2777" label="Saved"
             value={<span className="text-[15px] text-muted-foreground">{saved.count}</span>} />
-          <ListRow to="/affiliate" icon={<Link2 className="h-[17px] w-[17px]" />} iconBg="#7C3AED" label="Affiliate"
+          <ListRow to="/affiliate" icon={<Link2 className="h-[17px] w-[17px]" />} iconBg="#7C3AED" label="Promote & Earn"
             value={aff ? <span className="text-[13px] font-semibold text-[#166534]">UGX {Number(aff.earned_month || 0).toLocaleString()}</span> : undefined} />
           <ListRow to="/notifications" icon={<Bell className="h-[17px] w-[17px]" />} iconBg="#DC2626" label="Notifications" badge={counts.notifications || undefined} />
           <ListRow to="/me/privacy" icon={<Lock className="h-[17px] w-[17px]" />} iconBg="#64748B" label="Contact & privacy" />

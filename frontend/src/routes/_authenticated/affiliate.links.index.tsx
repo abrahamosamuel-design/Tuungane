@@ -8,7 +8,7 @@ import { AffHeader, AffTabs, type AffLink, compact, displayUrl, fmt } from "@/co
 
 export const Route = createFileRoute("/_authenticated/affiliate/links/")({
   staticData: { hideHeaderOnMobile: true },
-  head: () => ({ meta: [{ title: "My affiliate links — Tuungane" }] }),
+  head: () => ({ meta: [{ title: "My promotion links — Tuungane" }] }),
   component: MyLinksPage,
 });
 
@@ -40,7 +40,7 @@ function MyLinksPage() {
     <div className="min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-2xl">
         <AffHeader />
-        <div className="px-4 pt-0.5"><h1 className="tg-title">Affiliate</h1></div>
+        <div className="px-4 pt-0.5"><h1 className="tg-title">Promote &amp; Earn</h1></div>
         <AffTabs current="links" />
 
         <div className="mx-4 mt-4 grid grid-cols-3 gap-2.5">

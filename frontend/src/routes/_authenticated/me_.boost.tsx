@@ -117,22 +117,32 @@ function BoostPage() {
           </GroupList>
         )}
 
-        <div className="px-4 pb-2 pt-5"><h2 className="tg-h2 text-[18px]">2. Choose how long</h2></div>
+        <div className="px-4 pb-2 pt-5"><h2 className="tg-h2 text-[18px]">2. Choose a plan</h2></div>
         {plans.length === 0 ? (
           <div className="mx-4"><EmptyCard title="Boosts aren’t available right now" /></div>
         ) : (
-          <div className="grid grid-cols-3 gap-2 px-4">
+          <GroupList className="mx-4">
             {plans.map((p) => {
               const on = p.id === planId;
+              const named = p.label && !/—/.test(p.label) ? p.label : null;
               return (
-                <button key={p.id} type="button" aria-pressed={on} onClick={() => { setPlanId(p.id); setDone(null); }}
-                  className={`flex h-[88px] flex-col items-center justify-center gap-0.5 rounded-[14px] ${on ? "bg-[#FFF8F3] shadow-[0_0_0_1.5px_#E8590C]" : "bg-white shadow-[0_0_0_0.5px_rgba(60,60,67,0.2)]"}`}>
-                  <span className="text-[17px] font-bold text-navy">{planLabel(p.duration_hours)}</span>
-                  <span className="text-[13px] font-semibold text-orange-ink">{p.credits_required} credits</span>
+                <button key={p.id} type="button" role="radio" aria-checked={on} onClick={() => { setPlanId(p.id); setDone(null); }}
+                  className={`flex w-full items-center gap-3 px-3.5 py-3 text-left ${on ? "bg-[#FFF8F3]" : "bg-white"}`}>
+                  <span aria-hidden className={`box-border h-[22px] w-[22px] shrink-0 rounded-full bg-white ${on ? "border-[7px] border-orange-ink" : "border-2 border-[rgba(60,60,67,0.3)]"}`} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-semibold text-navy">{named ?? planLabel(p.duration_hours)}</span>
+                    <span className="mt-0.5 block text-[13px] leading-[1.35] text-muted-foreground">
+                      {[planLabel(p.duration_hours), p.description].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[17px] font-bold text-orange-ink">{p.credits_required}</span>
+                    <span className="block text-[12px] text-muted-foreground">credits</span>
+                  </span>
                 </button>
               );
             })}
-          </div>
+          </GroupList>
         )}
 
         <div className="tg-card mx-4 mt-5 flex flex-col gap-2 p-3.5 text-[14px]">

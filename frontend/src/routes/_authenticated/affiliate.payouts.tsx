@@ -10,7 +10,7 @@ import { AffHeader, AffTabs, fmt, useAffSummary } from "@/components/affiliate/s
 
 export const Route = createFileRoute("/_authenticated/affiliate/payouts")({
   staticData: { hideHeaderOnMobile: true },
-  head: () => ({ meta: [{ title: "Affiliate payouts — Tuungane" }] }),
+  head: () => ({ meta: [{ title: "Promote & Earn payouts — Tuungane" }] }),
   component: PayoutsPage,
 });
 
@@ -72,7 +72,7 @@ function PayoutsPage() {
     <div className="min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-2xl">
         <AffHeader />
-        <div className="px-4 pt-0.5"><h1 className="tg-title">Affiliate</h1></div>
+        <div className="px-4 pt-0.5"><h1 className="tg-title">Promote &amp; Earn</h1></div>
         <AffTabs current="payouts" />
 
         {isLoading ? (

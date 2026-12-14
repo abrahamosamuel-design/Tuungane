@@ -516,7 +516,10 @@ function NewProfile() {
                 <div className="tg-card divide-y divide-black/5">
                   {[{ id: "free", label: "No promo", sub: "List for free", credits: 0 }, ...boostOptions.map((b) => ({
                     id: b.id, label: b.label, credits: b.credits_required,
-                    sub: `Top of results for ${b.duration_hours >= 24 ? `${Math.round(b.duration_hours / 24)} day${b.duration_hours >= 48 ? "s" : ""}` : `${b.duration_hours} hours`}`,
+                    sub: (() => {
+                      const len = b.duration_hours >= 24 ? `${Math.round(b.duration_hours / 24)} day${b.duration_hours >= 48 ? "s" : ""}` : `${b.duration_hours} hours`;
+                      return b.description ? `${len} · ${b.description}` : `Top of results for ${len}`;
+                    })(),
                   }))].map((o) => {
                     const active = (promoId || "free") === o.id || (o.id === "free" && !selectedBoost && promoId !== "free" && !boostOptions.some((b) => b.id === promoId));
                     return (

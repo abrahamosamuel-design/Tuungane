@@ -4,7 +4,7 @@ import { BackBar, GroupList } from "@/components/tg";
 
 export const Route = createFileRoute("/_authenticated/affiliate/how")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
-  head: () => ({ meta: [{ title: "How affiliate works — Tuungane" }] }),
+  head: () => ({ meta: [{ title: "How Promote & Earn works — Tuungane" }] }),
   component: HowItWorks,
 });
 
@@ -20,7 +20,7 @@ function HowItWorks() {
   return (
     <div className="min-h-screen bg-background pb-16">
       <div className="mx-auto max-w-2xl">
-        <BackBar to="/affiliate" label="Affiliate" />
+        <BackBar to="/affiliate" label="Promote & Earn" />
         <div className="px-4 pt-0.5"><h1 className="tg-title">How it works</h1></div>
         <GroupList className="mx-4 mt-4">
           {STEPS.map((s) => (

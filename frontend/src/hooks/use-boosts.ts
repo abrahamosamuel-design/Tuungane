@@ -14,6 +14,7 @@ export type BoostPricingRow = {
   id: string;
   boost_type: BoostType;
   label: string;
+  description?: string | null;
   credits_required: number;
   duration_hours: number;
   sort_order: number;

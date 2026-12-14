@@ -100,7 +100,7 @@ function SellPage() {
         <AffHeader backTo="/affiliate" />
         <div className="px-4 pt-0.5">
           <h1 className="tg-title">Promote your product</h1>
-          <p className="mt-1 text-[15px] text-muted-foreground">Affiliates share it on their social media. You only pay for real clicks and verified views.</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">Promoters share it on their social media. You only pay for real clicks and verified views.</p>
         </div>
 
         {done && <div className="mx-4 mt-4"><Toast>Submitted · it goes live once our team confirms your budget payment</Toast></div>}
@@ -127,7 +127,7 @@ function SellPage() {
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-muted-foreground">Short description</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={1000} className="tg-input-soft resize-none"
-              placeholder="What should affiliates say about it?" />
+              placeholder="What should promoters say about it?" />
           </label>
           <div>
             <span className="mb-1.5 block text-[13px] font-semibold text-muted-foreground">Image{fromService ? " (optional — uses your cover photo)" : ""}</span>
