@@ -175,9 +175,9 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
   const mobileHome = () => {
     const nearPool = near.slice(0, 8);
     const hero = nearPool.length ? nearPool[tick % nearPool.length] : undefined;
-    const popularPool = filtered.slice(0, 12);
-    const popular = rotateWindow(popularPool, 3, tick);
-    const used = new Set(popularPool.map((p) => p.key));
+    // Popular is fixed while the app is open; it reshuffles on each refresh/new load (see mixListings).
+    const popular = filtered.slice(0, 3);
+    const used = new Set(popular.map((p) => p.key));
     const sponsored = boosted.slice(0, 8);
     const allSuggested = filtered.filter((l) => !used.has(l.key));
     const suggested = allSuggested.slice(0, suggestVisible);
@@ -243,7 +243,7 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
                     <Link to="/services" className="text-orange-ink">See all</Link>
                   </span>
                 </div>
-                <div className="px-4"><div key={hero.key} className="tg-fade-in"><FeatureHeroCard l={hero} /></div></div>
+                <div className="px-4"><SlideRotator items={nearPool} index={tick} render={(l) => <FeatureHeroCard l={l} />} /></div>
               </>
             ) : null}
 
@@ -251,7 +251,7 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
               <>
                 <SectionHeader title="Popular services" action={{ label: "See all", to: "/services" }} className="pt-6" />
                 <div className="px-4">
-                  <GroupList key={popular.map((l) => l.key).join("|")} className="tg-fade-in">{popular.map((l) => <ServiceRowItem key={l.key} l={l} />)}</GroupList>
+                  <GroupList>{popular.map((l) => <ServiceRowItem key={l.key} l={l} />)}</GroupList>
                 </div>
               </>
             ) : null}
@@ -515,7 +515,7 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
               <EmptyCard title="No services match your search" sub="Try a different term or clear your filters." action={<button className="tg-btn-2 h-10 text-[15px]" onClick={clearFilters}>Clear filters</button>} />
             ) : (
               <>
-                {featured ? <div key={featured.key} className="tg-fade-in"><FeatureWideCard l={featured} /></div> : null}
+                {featured ? <SlideRotator items={featuredPool} index={tick} render={(l) => <FeatureWideCard l={l} />} /> : null}
                 <div className="mb-3.5 mt-8 flex items-baseline justify-between first:mt-0">
                   <h2 className="text-[26px] font-bold tracking-[-0.02em] text-navy">{mode === "home" ? "Popular services" : `${filtered.length} services`}</h2>
                   {radiusKm && userLoc ? <span className="text-[15px] text-muted-foreground">Showing results within {radiusKm} km</span> : null}
@@ -567,11 +567,41 @@ function AutoLoadMore({ onLoad }: { onLoad: () => void }) {
   );
 }
 
-/** A `size`-long slice of `pool` that moves forward by `size` each tick, wrapping around. */
-function rotateWindow<T>(pool: T[], size: number, tick: number): T[] {
-  if (pool.length <= size) return pool;
-  const start = (tick * size) % pool.length;
-  const out: T[] = [];
-  for (let i = 0; i < size; i++) out.push(pool[(start + i) % pool.length]);
-  return out;
+/**
+ * Shows one item at a time. When `index` moves on, the current card slides out to the
+ * left while the next slides in from the right. Dots show where you are in the set.
+ */
+function SlideRotator({ items, index, render }: { items: Listing[]; index: number; render: (l: Listing) => React.ReactNode }) {
+  const n = items.length;
+  const cur = n ? items[((index % n) + n) % n] : undefined;
+  const prevRef = useRef<Listing | undefined>(undefined);
+  const [leaving, setLeaving] = useState<Listing | undefined>(undefined);
+  useEffect(() => {
+    const prev = prevRef.current;
+    prevRef.current = cur;
+    if (prev && cur && prev.key !== cur.key) {
+      setLeaving(prev);
+      const t = window.setTimeout(() => setLeaving(undefined), 520);
+      return () => window.clearTimeout(t);
+    }
+  }, [cur?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!cur) return null;
+  const pos = ((index % n) + n) % n;
+  return (
+    <div>
+      <div className="relative overflow-hidden rounded-[20px]">
+        {leaving ? (
+          <div key={`out-${leaving.key}`} aria-hidden className="tg-slide-out pointer-events-none absolute inset-0">{render(leaving)}</div>
+        ) : null}
+        <div key={`in-${cur.key}`} className={leaving ? "tg-slide-in" : undefined}>{render(cur)}</div>
+      </div>
+      {n > 1 ? (
+        <div className="mt-2.5 flex justify-center gap-1.5" aria-hidden>
+          {items.map((l, i) => (
+            <span key={l.key} className={`h-1.5 rounded-full transition-all duration-300 ${i === pos ? "w-4 bg-orange" : "w-1.5 bg-black/15"}`} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }

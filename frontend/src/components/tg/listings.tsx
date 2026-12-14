@@ -210,17 +210,13 @@ export function postedAt(l: Listing): number {
   return Number.isFinite(t) ? t : 0;
 }
 
-/** A random seed that stays the same for this browser session, so the order doesn't jump on every render. */
+/**
+ * A random seed picked once per app load: the order stays put while the app is open
+ * and changes when the app is refreshed or opened again.
+ */
+const LOAD_SEED = Math.floor(Math.random() * 2 ** 31) || 1;
 function sessionSeed(): number {
-  if (typeof window === "undefined") return 1;
-  try {
-    const k = "tg_feed_seed";
-    let v = window.sessionStorage.getItem(k);
-    if (!v) { v = String(Math.floor(Math.random() * 2 ** 31)); window.sessionStorage.setItem(k, v); }
-    return Number(v) || 1;
-  } catch {
-    return 1;
-  }
+  return LOAD_SEED;
 }
 
 function seededShuffle<T>(arr: T[], seed: number): T[] {
@@ -307,7 +303,7 @@ export function SaveHeart({ saved, onToggle }: { saved?: boolean; onToggle?: () 
 export function ServiceTile({ l, saved, onToggleSave }: { l: Listing; saved?: boolean; onToggleSave?: () => void }) {
   return (
     <Link to="/service/$id" params={{ id: l.serviceId }} className="flex flex-col overflow-hidden rounded-2xl bg-white text-inherit transition-transform active:scale-[0.98]">
-      <span className="relative block h-[112px] md:h-[170px]">
+      <span className="relative block h-[168px] md:h-[230px]">
         <Cover src={l.cover} alt={l.title} className="h-full w-full" />
         {l.boosted ? (
           <span className="absolute left-2 top-2">

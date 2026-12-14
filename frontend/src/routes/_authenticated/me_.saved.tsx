@@ -126,7 +126,7 @@ function SavedPage() {
               {services.map((s) => (
                 <div key={s.id} className="relative overflow-hidden rounded-2xl bg-white">
                   <Link to="/service/$id" params={{ id: s.id }} className="flex flex-col transition-transform active:scale-[0.98]">
-                    <span className="block h-[112px] bg-background md:h-[170px]">
+                    <span className="block h-[168px] bg-background md:h-[230px]">
                       {s.photo ? <img src={s.photo} alt="" loading="lazy" className="h-full w-full object-cover" />
                         : <span className="grid h-full w-full place-items-center text-muted-foreground"><ImageIcon className="h-6 w-6" /></span>}
                     </span>

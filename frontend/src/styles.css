@@ -322,3 +322,13 @@ body {
 @keyframes tg-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .tg-fade-in { animation: tg-fade-in 420ms cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .tg-fade-in { animation: none; } }
+
+/* Near you carousel: the next card slides in from the right, the old one out to the left */
+@keyframes tg-slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes tg-slide-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.tg-slide-in { animation: tg-slide-in 500ms cubic-bezier(.32,.72,0,1) both; }
+.tg-slide-out { animation: tg-slide-out 500ms cubic-bezier(.32,.72,0,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .tg-slide-in, .tg-slide-out { animation: tg-fade-in 300ms ease both; }
+  .tg-slide-out { display: none; }
+}
