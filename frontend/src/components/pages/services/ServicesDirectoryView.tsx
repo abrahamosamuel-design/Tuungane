@@ -48,6 +48,7 @@ import {
   useSavedServices,
 } from "@/components/tg/listings";
 import { cn } from "@/lib/utils";
+import { PostServicePrompt } from "@/components/PostServicePrompt";
 
 export const CATEGORY_ICONS: Record<string, any> = {
   Wrench,
@@ -542,6 +543,7 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
     <div className="min-h-screen bg-background">
       {mode === "home" ? mobileHome() : mobileList()}
       {desktop()}
+      {mode === "home" ? <PostServicePrompt previewImages={listings.map((l) => l.cover).filter(Boolean).slice(0, 2)} locationLabel={locLabel} /> : null}
     </div>
   );
 }

@@ -332,3 +332,21 @@ body {
   .tg-slide-in, .tg-slide-out { animation: tg-fade-in 300ms ease both; }
   .tg-slide-out { display: none; }
 }
+
+/* Bottom sheet (Post a service popup): slides up from the bottom; on desktop it rises a little and fades */
+@keyframes tg-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes tg-sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes tg-pop-in { from { transform: translateY(16px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tg-pop-out { from { transform: none; opacity: 1; } to { transform: translateY(16px) scale(.98); opacity: 0; } }
+@keyframes tg-fade-out-k { from { opacity: 1; } to { opacity: 0; } }
+.tg-sheet-up { animation: tg-sheet-up 420ms cubic-bezier(.32,.72,0,1) both; }
+.tg-sheet-down { animation: tg-sheet-down 220ms cubic-bezier(.4,0,1,1) both; }
+@media (min-width: 768px) {
+  .tg-sheet-up { animation-name: tg-pop-in; animation-duration: 300ms; }
+  .tg-sheet-down { animation-name: tg-pop-out; }
+}
+.tg-fade-out { animation: tg-fade-out-k 220ms ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .tg-sheet-up { animation-name: tg-fade-in; animation-duration: 160ms; }
+  .tg-sheet-down { animation-name: tg-fade-out-k; animation-duration: 160ms; }
+}
