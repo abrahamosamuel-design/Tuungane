@@ -247,20 +247,20 @@ export function ServicesDirectoryView({ mode: modeProp, categorySlug: catProp }:
               </>
             ) : null}
 
-            {popular.length ? (
-              <>
-                <SectionHeader title="Popular services" action={{ label: "See all", to: "/services" }} className="pt-6" />
-                <div className="px-4">
-                  <GroupList>{popular.map((l) => <ServiceRowItem key={l.key} l={l} />)}</GroupList>
-                </div>
-              </>
-            ) : null}
-
             {sponsored.length ? (
               <>
                 <SectionHeader title="Sponsored" sub="Boosted listings from providers near you" action={{ label: "See all", to: "/services" }} className="pt-6" />
                 <div className="scrollbar-none flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scroll-padding-left:16px]">
                   {sponsored.map((l) => <SponsoredCard key={l.key} l={l} />)}
+                </div>
+              </>
+            ) : null}
+
+            {popular.length ? (
+              <>
+                <SectionHeader title="Popular services" action={{ label: "See all", to: "/services" }} className="pt-6" />
+                <div className="px-4">
+                  <GroupList>{popular.map((l) => <ServiceRowItem key={l.key} l={l} />)}</GroupList>
                 </div>
               </>
             ) : null}

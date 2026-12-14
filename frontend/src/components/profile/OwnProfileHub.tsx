@@ -128,20 +128,20 @@ export function OwnProfileHub(p: Props) {
         </div>
 
         <div className="mx-4 mt-3 grid grid-cols-2 gap-3">
-          <div className="tg-card p-3.5">
+          <Link to="/me/credits" className="tg-card block p-3.5 transition-transform active:scale-[0.98]">
             <div className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
               <Coins className="h-4 w-4 text-orange-ink" />Credits
             </div>
             <div className="mt-1 text-[26px] font-bold tracking-tight text-navy">{(p.balance ?? 0).toLocaleString()}</div>
-            <Link to="/me/credits" className="text-[14px] font-semibold text-orange-ink">Buy credits</Link>
-          </div>
-          <div className="tg-card p-3.5">
+            <span className="text-[14px] font-semibold text-orange-ink">Buy credits</span>
+          </Link>
+          <Link to="/me/boost" className="tg-card block p-3.5 transition-transform active:scale-[0.98]">
             <div className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
               <Zap className="h-4 w-4 text-orange-ink" />Boosts
             </div>
             <div className="mt-1 text-[26px] font-bold tracking-tight text-navy">{activeBoosts} active</div>
-            <Link to="/me/boost" className="text-[14px] font-semibold text-orange-ink">Boost a listing</Link>
-          </div>
+            <span className="text-[14px] font-semibold text-orange-ink">Boost a listing</span>
+          </Link>
         </div>
 
         <GroupList className="mx-4 mt-3">

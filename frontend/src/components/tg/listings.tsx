@@ -338,11 +338,10 @@ export function ServiceRowItem({ l }: { l: Listing }) {
           <span className="truncate">{l.provider}</span>
           {l.verified ? <VerifiedTick /> : null}
         </span>
-        <span className="mt-0.5 block truncate text-[13px] font-semibold text-navy">
+        <span className="mt-0.5 block truncate text-[13px] font-semibold text-orange-ink">
           {l.priceLabel}
-          <span className="font-normal text-muted-foreground">
-            {l.price && l.priceUnit ? ` ${l.priceUnit}` : ""} · {l.location}
-          </span>
+          {l.price && l.priceUnit ? <span className="font-normal">{` ${l.priceUnit}`}</span> : null}
+          <span className="font-normal text-muted-foreground"> · {l.location}</span>
         </span>
       </span>
       <ChevronRight className="h-[18px] w-[18px] text-[#A1A1AA]" />
