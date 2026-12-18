@@ -1,3 +1,4 @@
+import { recordEnquiry } from './promote.js';
 import { supabaseAdmin } from '../lib/supabaseClient.js';
 import { createClient } from '@supabase/supabase-js';
 
@@ -480,6 +481,10 @@ export const logContactClick = async (req, res) => {
       contact_method: method,
       user_agent: req.headers['user-agent']?.slice(0, 500) || null,
     });
+
+    // Promote & Earn: a call or WhatsApp tap from someone a promoter sent counts as an enquiry
+    const peMethod = { call: 'call', phone: 'call', whatsapp: 'whatsapp', message: 'message', in_app: 'message' }[String(method)];
+    if (req.user?.id && peMethod) recordEnquiry(req.user.id, providerId, peMethod);
     
     res.json({ success: true });
   } catch (err) {

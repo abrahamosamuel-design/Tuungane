@@ -66,6 +66,11 @@ import { Route as AuthenticatedOpportunitiesNewRequestRouteImport } from './rout
 import { Route as AuthenticatedPostsNewRouteImport } from './routes/_authenticated/posts.new'
 import { Route as AuthenticatedProfilesIdRouteImport } from './routes/_authenticated/profiles.$id'
 import { Route as AuthenticatedProfilesNewRouteImport } from './routes/_authenticated/profiles.new'
+import { Route as AuthenticatedPromoteIndexRouteImport } from './routes/_authenticated/promote.index'
+import { Route as AuthenticatedPromoteAdminRouteImport } from './routes/_authenticated/promote.admin'
+import { Route as AuthenticatedPromoteLeaderboardRouteImport } from './routes/_authenticated/promote.leaderboard'
+import { Route as AuthenticatedPromoteNewRouteImport } from './routes/_authenticated/promote.new'
+import { Route as AuthenticatedPromoteWalletRouteImport } from './routes/_authenticated/promote.wallet'
 import { Route as AuthenticatedRequestsIndexRouteImport } from './routes/_authenticated/requests.index'
 import { Route as AuthenticatedRequestsIdRouteImport } from './routes/_authenticated/requests.$id'
 import { Route as AuthenticatedRequestsNewRouteImport } from './routes/_authenticated/requests.new'
@@ -73,6 +78,10 @@ import { Route as UIdIndexRouteImport } from './routes/u.$id/index'
 import { Route as AuthenticatedAffiliateLinksIndexRouteImport } from './routes/_authenticated/affiliate.links.index'
 import { Route as AuthenticatedAffiliateLinksIdRouteImport } from './routes/_authenticated/affiliate.links.$id'
 import { Route as AuthenticatedOpportunitiesJobIdEditRouteImport } from './routes/_authenticated/opportunities_.$jobId_.edit'
+import { Route as AuthenticatedPromoteCIdRouteImport } from './routes/_authenticated/promote.c.$id'
+import { Route as AuthenticatedPromoteManageIndexRouteImport } from './routes/_authenticated/promote.manage.index'
+import { Route as AuthenticatedPromoteManageIdRouteImport } from './routes/_authenticated/promote.manage.$id'
+import { Route as AuthenticatedPromoteManageIdReportRouteImport } from './routes/_authenticated/promote.manage.$id_.report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -374,6 +383,35 @@ const AuthenticatedProfilesNewRoute =
     path: '/profiles/new',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPromoteIndexRoute =
+  AuthenticatedPromoteIndexRouteImport.update({
+    id: '/promote/',
+    path: '/promote/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPromoteAdminRoute =
+  AuthenticatedPromoteAdminRouteImport.update({
+    id: '/promote/admin',
+    path: '/promote/admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPromoteLeaderboardRoute =
+  AuthenticatedPromoteLeaderboardRouteImport.update({
+    id: '/promote/leaderboard',
+    path: '/promote/leaderboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPromoteNewRoute = AuthenticatedPromoteNewRouteImport.update({
+  id: '/promote/new',
+  path: '/promote/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPromoteWalletRoute =
+  AuthenticatedPromoteWalletRouteImport.update({
+    id: '/promote/wallet',
+    path: '/promote/wallet',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRequestsIndexRoute =
   AuthenticatedRequestsIndexRouteImport.update({
     id: '/requests/',
@@ -412,6 +450,29 @@ const AuthenticatedOpportunitiesJobIdEditRoute =
   AuthenticatedOpportunitiesJobIdEditRouteImport.update({
     id: '/opportunities_/$jobId_/edit',
     path: '/opportunities/$jobId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPromoteCIdRoute = AuthenticatedPromoteCIdRouteImport.update({
+  id: '/promote/c/$id',
+  path: '/promote/c/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPromoteManageIndexRoute =
+  AuthenticatedPromoteManageIndexRouteImport.update({
+    id: '/promote/manage/',
+    path: '/promote/manage/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPromoteManageIdRoute =
+  AuthenticatedPromoteManageIdRouteImport.update({
+    id: '/promote/manage/$id',
+    path: '/promote/manage/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPromoteManageIdReportRoute =
+  AuthenticatedPromoteManageIdReportRouteImport.update({
+    id: '/promote/manage/$id_/report',
+    path: '/promote/manage/$id/report',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -469,16 +530,25 @@ export interface FileRoutesByFullPath {
   '/posts/new': typeof AuthenticatedPostsNewRoute
   '/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/profiles/new': typeof AuthenticatedProfilesNewRoute
+  '/promote/admin': typeof AuthenticatedPromoteAdminRoute
+  '/promote/leaderboard': typeof AuthenticatedPromoteLeaderboardRoute
+  '/promote/new': typeof AuthenticatedPromoteNewRoute
+  '/promote/wallet': typeof AuthenticatedPromoteWalletRoute
   '/requests/$id': typeof AuthenticatedRequestsIdRoute
   '/requests/new': typeof AuthenticatedRequestsNewRoute
   '/affiliate/': typeof AuthenticatedAffiliateIndexRoute
   '/messages/': typeof AuthenticatedMessagesIndexRoute
   '/notifications/': typeof AuthenticatedNotificationsIndexRoute
+  '/promote/': typeof AuthenticatedPromoteIndexRoute
   '/requests/': typeof AuthenticatedRequestsIndexRoute
   '/u/$id/': typeof UIdIndexRoute
   '/affiliate/links/$id': typeof AuthenticatedAffiliateLinksIdRoute
   '/opportunities/$jobId/edit': typeof AuthenticatedOpportunitiesJobIdEditRoute
+  '/promote/c/$id': typeof AuthenticatedPromoteCIdRoute
+  '/promote/manage/$id': typeof AuthenticatedPromoteManageIdRoute
   '/affiliate/links/': typeof AuthenticatedAffiliateLinksIndexRoute
+  '/promote/manage/': typeof AuthenticatedPromoteManageIndexRoute
+  '/promote/manage/$id/report': typeof AuthenticatedPromoteManageIdReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -533,16 +603,25 @@ export interface FileRoutesByTo {
   '/posts/new': typeof AuthenticatedPostsNewRoute
   '/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/profiles/new': typeof AuthenticatedProfilesNewRoute
+  '/promote/admin': typeof AuthenticatedPromoteAdminRoute
+  '/promote/leaderboard': typeof AuthenticatedPromoteLeaderboardRoute
+  '/promote/new': typeof AuthenticatedPromoteNewRoute
+  '/promote/wallet': typeof AuthenticatedPromoteWalletRoute
   '/requests/$id': typeof AuthenticatedRequestsIdRoute
   '/requests/new': typeof AuthenticatedRequestsNewRoute
   '/affiliate': typeof AuthenticatedAffiliateIndexRoute
   '/messages': typeof AuthenticatedMessagesIndexRoute
   '/notifications': typeof AuthenticatedNotificationsIndexRoute
+  '/promote': typeof AuthenticatedPromoteIndexRoute
   '/requests': typeof AuthenticatedRequestsIndexRoute
   '/u/$id': typeof UIdIndexRoute
   '/affiliate/links/$id': typeof AuthenticatedAffiliateLinksIdRoute
   '/opportunities/$jobId/edit': typeof AuthenticatedOpportunitiesJobIdEditRoute
+  '/promote/c/$id': typeof AuthenticatedPromoteCIdRoute
+  '/promote/manage/$id': typeof AuthenticatedPromoteManageIdRoute
   '/affiliate/links': typeof AuthenticatedAffiliateLinksIndexRoute
+  '/promote/manage': typeof AuthenticatedPromoteManageIndexRoute
+  '/promote/manage/$id/report': typeof AuthenticatedPromoteManageIdReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -600,16 +679,25 @@ export interface FileRoutesById {
   '/_authenticated/posts/new': typeof AuthenticatedPostsNewRoute
   '/_authenticated/profiles/$id': typeof AuthenticatedProfilesIdRoute
   '/_authenticated/profiles/new': typeof AuthenticatedProfilesNewRoute
+  '/_authenticated/promote/admin': typeof AuthenticatedPromoteAdminRoute
+  '/_authenticated/promote/leaderboard': typeof AuthenticatedPromoteLeaderboardRoute
+  '/_authenticated/promote/new': typeof AuthenticatedPromoteNewRoute
+  '/_authenticated/promote/wallet': typeof AuthenticatedPromoteWalletRoute
   '/_authenticated/requests/$id': typeof AuthenticatedRequestsIdRoute
   '/_authenticated/requests/new': typeof AuthenticatedRequestsNewRoute
   '/_authenticated/affiliate/': typeof AuthenticatedAffiliateIndexRoute
   '/_authenticated/messages/': typeof AuthenticatedMessagesIndexRoute
   '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexRoute
+  '/_authenticated/promote/': typeof AuthenticatedPromoteIndexRoute
   '/_authenticated/requests/': typeof AuthenticatedRequestsIndexRoute
   '/u/$id/': typeof UIdIndexRoute
   '/_authenticated/affiliate/links/$id': typeof AuthenticatedAffiliateLinksIdRoute
   '/_authenticated/opportunities_/$jobId_/edit': typeof AuthenticatedOpportunitiesJobIdEditRoute
+  '/_authenticated/promote/c/$id': typeof AuthenticatedPromoteCIdRoute
+  '/_authenticated/promote/manage/$id': typeof AuthenticatedPromoteManageIdRoute
   '/_authenticated/affiliate/links/': typeof AuthenticatedAffiliateLinksIndexRoute
+  '/_authenticated/promote/manage/': typeof AuthenticatedPromoteManageIndexRoute
+  '/_authenticated/promote/manage/$id_/report': typeof AuthenticatedPromoteManageIdReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -667,16 +755,25 @@ export interface FileRouteTypes {
     | '/posts/new'
     | '/profiles/$id'
     | '/profiles/new'
+    | '/promote/admin'
+    | '/promote/leaderboard'
+    | '/promote/new'
+    | '/promote/wallet'
     | '/requests/$id'
     | '/requests/new'
     | '/affiliate/'
     | '/messages/'
     | '/notifications/'
+    | '/promote/'
     | '/requests/'
     | '/u/$id/'
     | '/affiliate/links/$id'
     | '/opportunities/$jobId/edit'
+    | '/promote/c/$id'
+    | '/promote/manage/$id'
     | '/affiliate/links/'
+    | '/promote/manage/'
+    | '/promote/manage/$id/report'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -731,16 +828,25 @@ export interface FileRouteTypes {
     | '/posts/new'
     | '/profiles/$id'
     | '/profiles/new'
+    | '/promote/admin'
+    | '/promote/leaderboard'
+    | '/promote/new'
+    | '/promote/wallet'
     | '/requests/$id'
     | '/requests/new'
     | '/affiliate'
     | '/messages'
     | '/notifications'
+    | '/promote'
     | '/requests'
     | '/u/$id'
     | '/affiliate/links/$id'
     | '/opportunities/$jobId/edit'
+    | '/promote/c/$id'
+    | '/promote/manage/$id'
     | '/affiliate/links'
+    | '/promote/manage'
+    | '/promote/manage/$id/report'
   id:
     | '__root__'
     | '/'
@@ -797,16 +903,25 @@ export interface FileRouteTypes {
     | '/_authenticated/posts/new'
     | '/_authenticated/profiles/$id'
     | '/_authenticated/profiles/new'
+    | '/_authenticated/promote/admin'
+    | '/_authenticated/promote/leaderboard'
+    | '/_authenticated/promote/new'
+    | '/_authenticated/promote/wallet'
     | '/_authenticated/requests/$id'
     | '/_authenticated/requests/new'
     | '/_authenticated/affiliate/'
     | '/_authenticated/messages/'
     | '/_authenticated/notifications/'
+    | '/_authenticated/promote/'
     | '/_authenticated/requests/'
     | '/u/$id/'
     | '/_authenticated/affiliate/links/$id'
     | '/_authenticated/opportunities_/$jobId_/edit'
+    | '/_authenticated/promote/c/$id'
+    | '/_authenticated/promote/manage/$id'
     | '/_authenticated/affiliate/links/'
+    | '/_authenticated/promote/manage/'
+    | '/_authenticated/promote/manage/$id_/report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1238,6 +1353,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfilesNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/promote/': {
+      id: '/_authenticated/promote/'
+      path: '/promote'
+      fullPath: '/promote/'
+      preLoaderRoute: typeof AuthenticatedPromoteIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/admin': {
+      id: '/_authenticated/promote/admin'
+      path: '/promote/admin'
+      fullPath: '/promote/admin'
+      preLoaderRoute: typeof AuthenticatedPromoteAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/leaderboard': {
+      id: '/_authenticated/promote/leaderboard'
+      path: '/promote/leaderboard'
+      fullPath: '/promote/leaderboard'
+      preLoaderRoute: typeof AuthenticatedPromoteLeaderboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/new': {
+      id: '/_authenticated/promote/new'
+      path: '/promote/new'
+      fullPath: '/promote/new'
+      preLoaderRoute: typeof AuthenticatedPromoteNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/wallet': {
+      id: '/_authenticated/promote/wallet'
+      path: '/promote/wallet'
+      fullPath: '/promote/wallet'
+      preLoaderRoute: typeof AuthenticatedPromoteWalletRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/requests/': {
       id: '/_authenticated/requests/'
       path: '/requests'
@@ -1285,6 +1435,34 @@ declare module '@tanstack/react-router' {
       path: '/opportunities/$jobId/edit'
       fullPath: '/opportunities/$jobId/edit'
       preLoaderRoute: typeof AuthenticatedOpportunitiesJobIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/c/$id': {
+      id: '/_authenticated/promote/c/$id'
+      path: '/promote/c/$id'
+      fullPath: '/promote/c/$id'
+      preLoaderRoute: typeof AuthenticatedPromoteCIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/manage/': {
+      id: '/_authenticated/promote/manage/'
+      path: '/promote/manage'
+      fullPath: '/promote/manage/'
+      preLoaderRoute: typeof AuthenticatedPromoteManageIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/manage/$id': {
+      id: '/_authenticated/promote/manage/$id'
+      path: '/promote/manage/$id'
+      fullPath: '/promote/manage/$id'
+      preLoaderRoute: typeof AuthenticatedPromoteManageIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/promote/manage/$id_/report': {
+      id: '/_authenticated/promote/manage/$id_/report'
+      path: '/promote/manage/$id/report'
+      fullPath: '/promote/manage/$id/report'
+      preLoaderRoute: typeof AuthenticatedPromoteManageIdReportRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -1335,14 +1513,23 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPostsNewRoute: typeof AuthenticatedPostsNewRoute
   AuthenticatedProfilesIdRoute: typeof AuthenticatedProfilesIdRoute
   AuthenticatedProfilesNewRoute: typeof AuthenticatedProfilesNewRoute
+  AuthenticatedPromoteAdminRoute: typeof AuthenticatedPromoteAdminRoute
+  AuthenticatedPromoteLeaderboardRoute: typeof AuthenticatedPromoteLeaderboardRoute
+  AuthenticatedPromoteNewRoute: typeof AuthenticatedPromoteNewRoute
+  AuthenticatedPromoteWalletRoute: typeof AuthenticatedPromoteWalletRoute
   AuthenticatedRequestsIdRoute: typeof AuthenticatedRequestsIdRoute
   AuthenticatedRequestsNewRoute: typeof AuthenticatedRequestsNewRoute
   AuthenticatedAffiliateIndexRoute: typeof AuthenticatedAffiliateIndexRoute
   AuthenticatedNotificationsIndexRoute: typeof AuthenticatedNotificationsIndexRoute
+  AuthenticatedPromoteIndexRoute: typeof AuthenticatedPromoteIndexRoute
   AuthenticatedRequestsIndexRoute: typeof AuthenticatedRequestsIndexRoute
   AuthenticatedAffiliateLinksIdRoute: typeof AuthenticatedAffiliateLinksIdRoute
   AuthenticatedOpportunitiesJobIdEditRoute: typeof AuthenticatedOpportunitiesJobIdEditRoute
+  AuthenticatedPromoteCIdRoute: typeof AuthenticatedPromoteCIdRoute
+  AuthenticatedPromoteManageIdRoute: typeof AuthenticatedPromoteManageIdRoute
   AuthenticatedAffiliateLinksIndexRoute: typeof AuthenticatedAffiliateLinksIndexRoute
+  AuthenticatedPromoteManageIndexRoute: typeof AuthenticatedPromoteManageIndexRoute
+  AuthenticatedPromoteManageIdReportRoute: typeof AuthenticatedPromoteManageIdReportRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1377,15 +1564,25 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPostsNewRoute: AuthenticatedPostsNewRoute,
   AuthenticatedProfilesIdRoute: AuthenticatedProfilesIdRoute,
   AuthenticatedProfilesNewRoute: AuthenticatedProfilesNewRoute,
+  AuthenticatedPromoteAdminRoute: AuthenticatedPromoteAdminRoute,
+  AuthenticatedPromoteLeaderboardRoute: AuthenticatedPromoteLeaderboardRoute,
+  AuthenticatedPromoteNewRoute: AuthenticatedPromoteNewRoute,
+  AuthenticatedPromoteWalletRoute: AuthenticatedPromoteWalletRoute,
   AuthenticatedRequestsIdRoute: AuthenticatedRequestsIdRoute,
   AuthenticatedRequestsNewRoute: AuthenticatedRequestsNewRoute,
   AuthenticatedAffiliateIndexRoute: AuthenticatedAffiliateIndexRoute,
   AuthenticatedNotificationsIndexRoute: AuthenticatedNotificationsIndexRoute,
+  AuthenticatedPromoteIndexRoute: AuthenticatedPromoteIndexRoute,
   AuthenticatedRequestsIndexRoute: AuthenticatedRequestsIndexRoute,
   AuthenticatedAffiliateLinksIdRoute: AuthenticatedAffiliateLinksIdRoute,
   AuthenticatedOpportunitiesJobIdEditRoute:
     AuthenticatedOpportunitiesJobIdEditRoute,
+  AuthenticatedPromoteCIdRoute: AuthenticatedPromoteCIdRoute,
+  AuthenticatedPromoteManageIdRoute: AuthenticatedPromoteManageIdRoute,
   AuthenticatedAffiliateLinksIndexRoute: AuthenticatedAffiliateLinksIndexRoute,
+  AuthenticatedPromoteManageIndexRoute: AuthenticatedPromoteManageIndexRoute,
+  AuthenticatedPromoteManageIdReportRoute:
+    AuthenticatedPromoteManageIdReportRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

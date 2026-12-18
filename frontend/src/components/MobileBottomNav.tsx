@@ -16,7 +16,7 @@ export function MobileBottomNav() {
   const isFeed = path.startsWith("/feed") || path.startsWith("/dashboard") || path.startsWith("/posts");
   const isCategories = path.startsWith("/categories");
   const isProfile =
-    !!user && (path.startsWith(`/u/${user.id}`) || path.startsWith("/me") || path.startsWith("/affiliate") || path.startsWith("/settings"));
+    !!user && (path.startsWith(`/u/${user.id}`) || path.startsWith("/me") || path.startsWith("/affiliate") || path.startsWith("/promote") || path.startsWith("/settings"));
 
   return (
     <>

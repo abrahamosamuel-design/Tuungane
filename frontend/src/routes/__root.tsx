@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
+import { PromoteRefSync } from "@/components/promote/PromoteRefSync";
 import { UserLocationProvider } from "@/hooks/use-user-location";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -156,6 +157,7 @@ function RootComponent() {
             <Outlet />
           </Layout>
           <Toaster richColors position="top-center" />
+          <PromoteRefSync />
         </UserLocationProvider>
       </AuthProvider>
     </QueryClientProvider>

@@ -1,3 +1,4 @@
+import { recordEnquiry } from './promote.js';
 import { createClient } from '@supabase/supabase-js';
 
 export const getSupabaseUserClient = (req) => {
@@ -215,6 +216,8 @@ export const startDirectConversation = async (req, res) => {
       _provider_id
     });
     if (error) throw error;
+    // Promote & Earn: starting a chat with a provider counts as an enquiry
+    recordEnquiry(userId, _provider_id, 'message');
     res.json({ data });
   } catch (err) {
     console.error('Error starting direct conversation:', err);

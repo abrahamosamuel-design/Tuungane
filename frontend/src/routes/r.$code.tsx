@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { Wordmark } from "@/components/tg";
+import { rememberRef } from "@/lib/promote";
 
 export const Route = createFileRoute("/r/$code")({
   staticData: { hideHeaderOnMobile: true, hideBottomNav: true, hideBottomNavOnMobile: true, hideFooter: true },
@@ -29,6 +30,17 @@ function AffiliateRedirect() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Promote & Earn link?
+      try {
+        const pe = await apiClient.post<{ data: { service_id: string | null; status: string } }>(`/promote/visit/${encodeURIComponent(code)}`);
+        if (!cancelled && pe?.data) {
+          rememberRef(code); // credited to the promoter if they sign in later
+          window.location.replace(pe.data.service_id ? `/service/${pe.data.service_id}` : "/");
+          return;
+        }
+      } catch {
+        /* not a Promote & Earn link — try the older affiliate links */
+      }
       try {
         const res = await apiClient.post<{ data: { destination: string } }>(`/affiliate/click/${encodeURIComponent(code)}`, {
           referrer: document.referrer || null,

@@ -382,7 +382,7 @@ function LeftSidebar({ user }: { user: any }) {
           { to: "/me/jobs", label: "My jobs", icon: <ClipboardList className="h-5 w-5 text-muted-foreground" />, count: counts.activeRequests || 0 },
           { to: "/me/services", label: "My services", icon: <Sparkles className="h-5 w-5 text-muted-foreground" /> },
           { to: "/messages", label: "Messages", icon: <MessageCircle className="h-5 w-5 text-muted-foreground" />, badge: counts.unreadMessages || 0 },
-          { to: "/affiliate", label: "Promote & Earn", icon: <TrendingUp className="h-5 w-5 text-muted-foreground" /> },
+          { to: "/promote", label: "Promote & Earn", icon: <TrendingUp className="h-5 w-5 text-muted-foreground" /> },
         ]
       : []),
   ];

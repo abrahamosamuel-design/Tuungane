@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { MousePointer2, Eye, Link2, Copy, ChevronRight, ShoppingBag, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
@@ -9,6 +9,8 @@ import { EmptyCard, SkeletonBlock } from "@/components/tg";
 import { AffHeader, AffTabs, type AffProduct, compact, copyLink, displayUrl, fmt, useAffSummary } from "@/components/affiliate/shared";
 
 export const Route = createFileRoute("/_authenticated/affiliate/")({
+  // Replaced by Promote & Earn (/promote); old shared links under /r/ still work.
+  beforeLoad: () => { throw redirect({ to: "/promote" }); },
   staticData: { hideHeaderOnMobile: true },
   head: () => ({ meta: [{ title: "Promote & Earn — Tuungane" }] }),
   component: AffiliateHome,
