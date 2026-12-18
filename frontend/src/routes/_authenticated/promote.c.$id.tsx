@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { BottomBar, SkeletonBlock, EmptyCard } from "@/components/tg";
 import { BudgetBar, Cover, FacebookIcon, Sheet, WhatsAppIcon } from "@/components/promote/shared";
-import { copyText, facebookHref, fmtDay, linkLabel, linkUrl, peKeys, suggestedMessage, whatsappHref, type PeCampaign } from "@/lib/promote";
+import { copyText, facebookHref, fmtCr, fmtDay, rewardText, linkLabel, linkUrl, peKeys, suggestedMessage, whatsappHref, type PeCampaign } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/c/$id")({
   validateSearch: (s: Record<string, unknown>): { join?: number } => (s.join ? { join: 1 } : {}),
@@ -105,8 +105,8 @@ function CampaignPage() {
             <div className="mx-4 mt-4 flex items-center gap-3.5 rounded-[18px] bg-[#FFF1E8] p-4">
               <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl bg-orange-ink text-white"><CircleDollarSign className="h-7 w-7" /></span>
               <span>
-                <span className="block text-[22px] font-bold tracking-[-0.01em] text-[#9A3412]">{c.reward_per_enquiry} credit{c.reward_per_enquiry === 1 ? "" : "s"} per enquiry</span>
-                <span className="block text-[14px] text-[#9A3412]">= UGX {(c.reward_per_enquiry * 1000).toLocaleString()} for each person who gets in touch</span>
+                <span className="block text-[22px] font-bold tracking-[-0.01em] text-[#9A3412]">{rewardText(c.reward_per_enquiry).whole ? `${fmtCr(c.reward_per_enquiry)} credit${c.reward_per_enquiry === 1 ? "" : "s"} per enquiry` : `${rewardText(c.reward_per_enquiry).big} per enquiry`}</span>
+                <span className="block text-[14px] text-[#9A3412]">{rewardText(c.reward_per_enquiry).whole ? `= ${rewardText(c.reward_per_enquiry).ugx}` : `= ${fmtCr(c.reward_per_enquiry)} credit`} for each person who gets in touch</span>
               </span>
             </div>
             {c.bonus_per_customer > 0 && rules.customer_bonuses ? (
@@ -119,7 +119,7 @@ function CampaignPage() {
               </div>
             ) : null}
             <div className="tg-card mx-4 mt-3 p-3.5">
-              <div className="flex justify-between text-[14px]"><span className="font-semibold">Reward budget</span><span className="text-muted-foreground">{c.credits_left} of {c.pool_credits} credits left</span></div>
+              <div className="flex justify-between text-[14px]"><span className="font-semibold">Reward budget</span><span className="text-muted-foreground">{fmtCr(c.credits_left)} of {fmtCr(c.pool_credits)} credits left</span></div>
               <BudgetBar left={c.credits_left} pool={c.pool_credits} endsAt={c.ends_at} className="mt-2 [&>div:last-child]:hidden" />
               <div className="mt-1.5 text-[13px] text-muted-foreground">The campaign stops when the budget runs out or on {fmtDay(c.ends_at)}.</div>
             </div>
@@ -195,7 +195,7 @@ function ShareSheet({ open, onClose, c, code }: { open: boolean; onClose: () => 
     <Sheet open={open} onClose={onClose} labelledBy="pe-share-title">
       <div className="mt-[18px] flex justify-center"><span className="grid h-[60px] w-[60px] place-items-center rounded-full bg-[#EAF6EE] text-[#15803D]"><Check className="h-[30px] w-[30px]" strokeWidth={2.6} /></span></div>
       <h2 id="pe-share-title" className="mt-3 text-center text-[24px] font-bold tracking-[-0.02em] text-navy">You’re in! Share your link</h2>
-      <p className="mx-2.5 mt-1.5 text-center text-[15px] leading-snug text-muted-foreground">You earn {c.reward_per_enquiry} credit{c.reward_per_enquiry === 1 ? "" : "s"} each time someone you send gets in touch with {c.provider.name}.</p>
+      <p className="mx-2.5 mt-1.5 text-center text-[15px] leading-snug text-muted-foreground">You earn {rewardText(c.reward_per_enquiry).whole ? `${fmtCr(c.reward_per_enquiry)} credit${c.reward_per_enquiry === 1 ? "" : "s"}` : rewardText(c.reward_per_enquiry).big} each time someone you send gets in touch with {c.provider.name}.</p>
       <div className="mt-[18px] flex items-center gap-2 rounded-[14px] bg-[#F2F2F7] py-2 pl-3.5 pr-2">
         <Link2 className="h-[18px] w-[18px] shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{linkLabel(code)}</span>

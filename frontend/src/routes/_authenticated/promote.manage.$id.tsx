@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 import { BackBar, EmptyCard, SkeletonBlock } from "@/components/tg";
 import { Initials, Sheet, WhatsAppIcon } from "@/components/promote/shared";
-import { ago, campaignStatus, fmtDay, hoursLeft, peKeys, ugx, type PeEnquiry, type PeProviderDetail } from "@/lib/promote";
+import { ago, campaignStatus, fmtCr, fmtDay, hoursLeft, peKeys, ugx, type PeEnquiry, type PeProviderDetail } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/manage/$id")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
@@ -77,14 +77,14 @@ function ManageCampaign() {
             <div className="text-[17px] font-bold text-navy">Pay {ugx(c.budget_ugx)} to go live</div>
             <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">Our team will contact you to confirm your Mobile Money payment. Quote this reference:</p>
             <div className="mt-2.5 rounded-xl bg-[#F2F2F7] py-3 text-center text-[22px] font-bold tracking-[0.08em] text-navy">{c.payment_reference}</div>
-            <div className="mt-3 flex justify-between text-[14px]"><span className="text-muted-foreground">Promoter rewards</span><span className="font-semibold">{ugx(c.pool_credits * 1000)}</span></div>
-            <div className="mt-1 flex justify-between text-[14px]"><span className="text-muted-foreground">Tuungane fee</span><span className="font-semibold">{ugx(c.fee_credits * 1000)}</span></div>
+            <div className="mt-3 flex justify-between text-[14px]"><span className="text-muted-foreground">Promoter rewards</span><span className="font-semibold">{ugx(Math.round(c.pool_credits * 1000))}</span></div>
+            <div className="mt-1 flex justify-between text-[14px]"><span className="text-muted-foreground">Tuungane fee</span><span className="font-semibold">{ugx(Math.round(c.fee_credits * 1000))}</span></div>
             <button type="button" disabled={busy} onClick={() => act("cancel")} className="mt-4 h-11 w-full rounded-xl text-[15px] font-semibold text-[#B91C1C]">Cancel campaign</button>
           </div>
         ) : (
           <>
             <div className="tg-card mx-4 mt-3.5 p-3.5">
-              <div className="flex justify-between text-[14px] font-semibold"><span>Reward budget used</span><span>{used} of {c.pool_credits} credits</span></div>
+              <div className="flex justify-between text-[14px] font-semibold"><span>Reward budget used</span><span>{fmtCr(used)} of {fmtCr(c.pool_credits)} credits</span></div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EEF0F3]"><div className="h-full rounded-full bg-[#15803D]" style={{ width: `${pct}%` }} /></div>
               <div className="mt-3.5 grid grid-cols-3 gap-2">
                 {[[<Users key="u" className="h-3 w-3" />, "Promoters", c.stats.promoters], [<Eye key="e" className="h-3 w-3" />, "Link visits", c.stats.visits], [<MessageCircle key="m" className="h-3 w-3" />, "Enquiries", c.stats.enquiries]].map(([i, l, v]) => (
@@ -97,7 +97,7 @@ function ManageCampaign() {
               </div>
             </div>
             {c.status === "ended" && c.refunded_credits > 0 ? (
-              <div className="mx-4 mt-3 flex gap-2.5 rounded-[14px] bg-[#EAF6EE] px-3.5 py-3 text-[13px] text-[#166534]"><Check className="h-4 w-4 shrink-0" />{c.refunded_credits} unused credits were returned to your credit balance.</div>
+              <div className="mx-4 mt-3 flex gap-2.5 rounded-[14px] bg-[#EAF6EE] px-3.5 py-3 text-[13px] text-[#166534]"><Check className="h-4 w-4 shrink-0" />{fmtCr(c.refunded_credits)} unused credits were returned to your credit balance.</div>
             ) : null}
 
             <div className="mx-4 mt-[18px] flex gap-1.5 rounded-xl bg-[rgba(118,118,128,0.12)] p-[3px]">

@@ -3,7 +3,16 @@ import { apiClient } from "@/lib/api";
 
 export const UGX_PER_CREDIT = 1000;
 export const ugx = (n: number | null | undefined) => `UGX ${Math.round(n ?? 0).toLocaleString()}`;
-export const creditsUgx = (credits: number) => ugx(credits * UGX_PER_CREDIT);
+export const creditsUgx = (credits: number) => ugx(Math.round(credits * UGX_PER_CREDIT));
+/** Credits have one decimal place: 42, 4.3, 0.1 */
+export const fmtCr = (n: number | null | undefined) => (Math.round((n ?? 0) * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+/** How to show a reward: whole credits as credits, part credits (e.g. UGX 100) in shillings. */
+export function rewardText(credits: number) {
+  const whole = credits >= 1 && Number.isInteger(Math.round(credits * 10) / 10);
+  return whole
+    ? { big: fmtCr(credits), unit: `credit${credits === 1 ? "" : "s"} per enquiry`, ugx: ugx(credits * UGX_PER_CREDIT), whole: true }
+    : { big: ugx(Math.round(credits * UGX_PER_CREDIT)), unit: "per enquiry", ugx: ugx(Math.round(credits * UGX_PER_CREDIT)), whole: false };
+}
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export type PeSummary = {

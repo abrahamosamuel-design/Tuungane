@@ -8,6 +8,8 @@ const UGX_PER_CREDIT = 1000;
 const FEE_SHARE = 0.10;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Credits have one decimal place (0.1 credit = UGX 100); round sums to avoid 0.30000000000000004
+const r1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
 const toInt = (v) => {
   const n = Math.floor(Number(String(v ?? '').replace(/[^0-9.]/g, '')));
   return Number.isFinite(n) ? n : 0;
@@ -67,7 +69,7 @@ async function committedFor(campaignIds) {
     .in('campaign_id', campaignIds);
   (data || []).forEach((r) => {
     const m = map.get(r.campaign_id) || { committed: 0, enquiries: 0, customers: 0 };
-    if (['pending', 'approved', 'flagged'].includes(r.status)) m.committed += r.credits;
+    if (['pending', 'approved', 'flagged'].includes(r.status)) m.committed = r1(m.committed + Number(r.credits));
     if (r.kind === 'enquiry' && r.status !== 'rejected' && r.status !== 'reversed') m.enquiries += 1;
     if (r.kind === 'customer' && r.status === 'approved') m.customers += 1;
     map.set(r.campaign_id, m);
@@ -87,7 +89,8 @@ function campaignCard(c, stats, owner, myLink) {
     reward_per_enquiry: c.reward_per_enquiry,
     bonus_per_customer: c.bonus_per_customer,
     pool_credits: c.pool_credits,
-    credits_left: Math.max(0, c.pool_credits - s.committed),
+    credits_left: Math.max(0, r1(c.pool_credits - s.committed)),
+    reward_ugx: Math.round(Number(c.reward_per_enquiry) * UGX_PER_CREDIT),
     ends_at: c.ends_at,
     status: c.status,
     end_reason: c.end_reason,
@@ -140,7 +143,7 @@ export async function recordEnquiry(customerId, providerId, method) {
 async function balanceOf(userId) {
   const { data } = await supabaseAdmin.rpc('pe_balance', { p_user: userId });
   const b = (Array.isArray(data) ? data[0] : data) || {};
-  return { available: b.available || 0, pending: b.pending || 0, paying_out: b.paying_out || 0, earned_total: b.earned_total || 0 };
+  return { available: r1(b.available), pending: r1(b.pending), paying_out: r1(b.paying_out), earned_total: r1(b.earned_total) };
 }
 
 // GET /promote/summary — wallet card
@@ -252,9 +255,9 @@ export const listMine = async (req, res) => {
         stats: {
           visits: l.visits,
           enquiries: mine.filter((r) => r.kind === 'enquiry' && r.status !== 'rejected').length,
-          pending: mine.filter((r) => ['pending', 'flagged'].includes(r.status)).reduce((s, r) => s + r.credits, 0),
+          pending: r1(mine.filter((r) => ['pending', 'flagged'].includes(r.status)).reduce((s, r) => s + Number(r.credits), 0)),
           customers: mine.filter((r) => r.kind === 'customer' && r.status === 'approved').length,
-          earned: mine.filter((r) => r.status === 'approved').reduce((s, r) => s + r.credits, 0),
+          earned: r1(mine.filter((r) => r.status === 'approved').reduce((s, r) => s + Number(r.credits), 0)),
           not_approved: mine.filter((r) => r.status === 'rejected').length,
         },
         last_rejection: latestRejected ? { reason: latestRejected.reason, at: latestRejected.created_at } : null,
@@ -304,7 +307,7 @@ export const getWallet = async (req, res) => {
 // POST /promote/withdrawals { credits, method, account }
 export const requestWithdrawal = async (req, res) => {
   try {
-    const credits = toInt(req.body?.credits);
+    const credits = r1(req.body?.credits);
     const method = req.body?.method === 'airtel' ? 'airtel' : 'mtn';
     const account = String(req.body?.account || '').replace(/[^0-9+]/g, '').slice(0, 16);
     if (account.replace(/\D/g, '').length < 9) return res.status(400).json({ error: 'Enter your Mobile Money number' });
@@ -327,7 +330,7 @@ export const getLeaderboard = async (req, res) => {
     const agg = new Map();
     (rows || []).forEach((r) => {
       const a = agg.get(r.promoter_id) || { credits: 0, customers: 0 };
-      a.credits += r.credits; if (r.kind === 'customer') a.customers += 1;
+      a.credits = r1(a.credits + Number(r.credits)); if (r.kind === 'customer') a.customers += 1;
       agg.set(r.promoter_id, a);
     });
     if (!agg.has(uid)) agg.set(uid, { credits: 0, customers: 0 });
@@ -357,7 +360,7 @@ export const getLeaderboard = async (req, res) => {
 
     res.json({ data: {
       scope, area: myArea || null, top: ranked.slice(0, 20), me: mine || null,
-      behind_next: above ? above.credits - (mine?.credits || 0) : 0, level,
+      behind_next: above ? r1(above.credits - (mine?.credits || 0)) : 0, level,
     } });
   } catch (err) { fail(res, err, 'Failed to load rankings'); }
 };
@@ -403,8 +406,12 @@ export const createCampaign = async (req, res) => {
     const budget = toInt(b.budget_ugx);
     if (budget < 20000 || budget % UGX_PER_CREDIT !== 0) return res.status(400).json({ error: 'Budget must be at least UGX 20,000, in thousands' });
     if (budget > 20000000) return res.status(400).json({ error: 'Budget is too large' });
-    const reward = toInt(b.reward_per_enquiry);
-    if (reward < 1 || reward > 10) return res.status(400).json({ error: 'Reward per enquiry must be 1–10 credits' });
+    // Reward per enquiry in UGX: from 100, in steps of 100, up to 10,000 (0.1–10 credits)
+    const rewardUgx = b.reward_per_enquiry_ugx != null ? toInt(b.reward_per_enquiry_ugx) : Math.round(Number(b.reward_per_enquiry) * UGX_PER_CREDIT);
+    if (!(rewardUgx >= 100 && rewardUgx <= 10000) || rewardUgx % 100 !== 0) {
+      return res.status(400).json({ error: 'Reward per enquiry must be UGX 100 to 10,000, in steps of 100' });
+    }
+    const reward = rewardUgx / UGX_PER_CREDIT;
     const bonus = settings.customer_bonuses ? toInt(b.bonus_per_customer) : 0;
     if (bonus < 0 || bonus > 50) return res.status(400).json({ error: 'Customer bonus must be 0–50 credits' });
     const duration = [7, 14, 30].includes(toInt(b.duration_days)) ? toInt(b.duration_days) : 30;
@@ -414,8 +421,8 @@ export const createCampaign = async (req, res) => {
       return res.status(400).json({ error: `Promote & Earn is only running in ${settings.pilot_area} for now` });
     }
     const total = budget / UGX_PER_CREDIT;
-    const fee = Math.round(total * FEE_SHARE);
-    const pool = total - fee;
+    const fee = r1(total * FEE_SHARE);
+    const pool = r1(total - fee);
     if (pool < reward + bonus) return res.status(400).json({ error: 'Budget is too small for these rewards' });
     const { data, error } = await supabaseAdmin.from('pe_campaigns').insert({
       owner_user_id: uid, service_id: svc.id, title: svc.title, cover_url: (svc.photos || [])[0] || null,
@@ -456,7 +463,7 @@ export const getProviderCampaign = async (req, res) => {
       promoter: { name: shortName(ppl.get(r.promoter_id)?.full_name) },
       customer_bonus: bonusFor.has(r.id) ? { credits: bonusFor.get(r.id).credits, sale_type: bonusFor.get(r.id).sale_type } : null,
     }));
-    const committed = (rewards || []).filter((r) => ['pending', 'approved', 'flagged'].includes(r.status)).reduce((s, r) => s + r.credits, 0);
+    const committed = r1((rewards || []).filter((r) => ['pending', 'approved', 'flagged'].includes(r.status)).reduce((s, r) => s + Number(r.credits), 0));
     res.json({ data: {
       ...c, committed,
       payment_reference: `PE-${String(c.id).slice(0, 6).toUpperCase()}`,
@@ -483,19 +490,19 @@ export const getProviderReport = async (req, res) => {
     const live = (rewards || []).filter((r) => ['pending', 'approved', 'flagged'].includes(r.status));
     const enquiries = live.filter((r) => r.kind === 'enquiry').length;
     const customers = live.filter((r) => r.kind === 'customer' && r.status === 'approved').length;
-    const spentCredits = (rewards || []).filter((r) => r.status === 'approved').reduce((s, r) => s + r.credits, 0);
+    const spentCredits = r1((rewards || []).filter((r) => r.status === 'approved').reduce((s, r) => s + Number(r.credits), 0));
     const visits = (links || []).reduce((s, l) => s + l.visits, 0);
     const byPromoter = new Map();
     live.forEach((r) => {
       const a = byPromoter.get(r.promoter_id) || { enquiries: 0, customers: 0, credits: 0 };
       if (r.kind === 'enquiry') a.enquiries += 1; else a.customers += 1;
-      a.credits += r.credits;
+      a.credits = r1(a.credits + Number(r.credits));
       byPromoter.set(r.promoter_id, a);
     });
     const ppl = await people(Array.from(byPromoter.keys()));
     const best = Array.from(byPromoter.entries()).map(([id, a]) => ({ name: shortName(ppl.get(id)?.full_name), avatar_url: ppl.get(id)?.avatar_url || null, ...a }))
       .sort((x, y) => y.customers - x.customers || y.enquiries - x.enquiries).slice(0, 5);
-    const totalSpendUgx = (spentCredits + Math.round(c.fee_credits * (spentCredits / Math.max(1, c.pool_credits)))) * UGX_PER_CREDIT;
+    const totalSpendUgx = Math.round((spentCredits + c.fee_credits * (spentCredits / Math.max(0.1, c.pool_credits))) * UGX_PER_CREDIT);
     res.json({ data: {
       title: c.title, starts_at: c.starts_at, ends_at: c.ends_at, status: c.status,
       visits, enquiries, customers,
@@ -582,12 +589,12 @@ export const adminOverview = async (_req, res) => {
     const title = new Map((camps || []).map((c) => [c.id, c.title]));
     const decided = (recent || []).filter((r) => ['approved', 'rejected'].includes(r.status));
     const rejectedFraud = (recent || []).filter((r) => r.status === 'rejected' && !['already_customer'].includes(r.reason)).length;
-    const owed = (allRewards || []).filter((r) => r.status === 'approved').reduce((s, r) => s + r.credits, 0)
-      - (wds || []).reduce((s, w) => s + w.credits, 0);
+    const owed = r1((allRewards || []).filter((r) => r.status === 'approved').reduce((s, r) => s + Number(r.credits), 0)
+      - (wds || []).reduce((s, w) => s + Number(w.credits), 0));
     res.json({ data: {
       settings,
       totals: {
-        held_credits: (held || []).reduce((s, r) => s + r.credits, 0),
+        held_credits: r1((held || []).reduce((s, r) => s + Number(r.credits), 0)),
         approval_rate: decided.length ? decided.filter((r) => r.status === 'approved').length / decided.length : null,
         owed_credits: Math.max(0, owed),
         fraud_rate: (recent || []).length ? rejectedFraud / recent.length : null,
@@ -603,7 +610,7 @@ export const adminOverview = async (_req, res) => {
         owner: ppl.get(c.owner_user_id)?.full_name || '—', payment_reference: `PE-${String(c.id).slice(0, 6).toUpperCase()}`,
       })),
       withdrawals: (payouts || []).map((w) => ({
-        id: w.id, credits: w.credits, ugx: w.credits * UGX_PER_CREDIT, method: w.method, account: w.account, created_at: w.created_at,
+        id: w.id, credits: Number(w.credits), ugx: Math.round(Number(w.credits) * UGX_PER_CREDIT), method: w.method, account: w.account, created_at: w.created_at,
         user: ppl.get(w.user_id)?.full_name || '—',
       })),
     } });

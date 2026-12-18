@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useUserLocation } from "@/hooks/use-user-location";
 import { BackBar, EmptyCard, SkeletonBlock } from "@/components/tg";
 import { CampaignCard, Cover, PromoteTabs, WalletCard, WhatsAppIcon } from "@/components/promote/shared";
-import { copyText, linkUrl, peKeys, rejectReason, suggestedMessage, whatsappHref, type PeCampaign, type PeLeaderboard, type PeMine, type PeProviderCampaign } from "@/lib/promote";
+import { copyText, fmtCr, linkUrl, peKeys, rejectReason, suggestedMessage, whatsappHref, type PeCampaign, type PeLeaderboard, type PeMine, type PeProviderCampaign } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/")({
   validateSearch: (s: Record<string, unknown>): { tab?: "mine" } => (s.tab === "mine" ? { tab: "mine" } : {}),
@@ -69,7 +69,7 @@ function Campaigns() {
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#FFF7E6] text-[18px]" aria-hidden>🏆</span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">You’re #{board.me.rank}{board.area ? ` in ${board.area}` : ""} this month</span>
-            <span className="block text-[13px] text-muted-foreground">{board.behind_next > 0 ? `${board.behind_next} credits behind #${board.me.rank - 1} · ` : ""}see top promoters</span>
+            <span className="block text-[13px] text-muted-foreground">{board.behind_next > 0 ? `${fmtCr(board.behind_next)} credits behind #${board.me.rank - 1} · ` : ""}see top promoters</span>
           </span>
           <ChevronRight className="h-[18px] w-[18px] text-[#A1A1AA]" />
         </Link>
@@ -164,7 +164,7 @@ function MineCard({ c }: { c: PeMine }) {
     : c.status === "paused" ? { t: "Paused", cls: "bg-[#EEF2F8] text-navy" }
       : c.end_reason === "budget" ? { t: "Budget used up", cls: "bg-[#FFF7E6] text-[#92400E]" }
         : { t: "Ended", cls: "bg-[#EEF2F8] text-navy" };
-  const stat = (v: number, l: string) => (
+  const stat = (v: number | string, l: string) => (
     <div className="flex-1 text-center"><div className="text-[18px] font-bold text-navy">{v}</div><div className="text-[11px] text-muted-foreground">{l}</div></div>
   );
   return (
@@ -175,7 +175,7 @@ function MineCard({ c }: { c: PeMine }) {
         <span className={`rounded-xl px-2.5 py-1 text-[12px] font-bold ${status.cls}`}>{status.t}</span>
       </Link>
       <div className="mt-3 flex rounded-xl bg-[#F7F7FA] py-2.5">
-        {stat(c.stats.visits, "Link visits")}{stat(c.stats.enquiries, "Enquiries")}{stat(c.stats.customers, "Customers")}{stat(c.stats.earned, "Credits earned")}
+        {stat(c.stats.visits, "Link visits")}{stat(c.stats.enquiries, "Enquiries")}{stat(c.stats.customers, "Customers")}{stat(fmtCr(c.stats.earned), "Credits earned")}
       </div>
       {c.last_rejection ? (
         <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-[#FDECEC] px-3 py-2.5 text-[13px] leading-snug text-[#7F1D1D]">

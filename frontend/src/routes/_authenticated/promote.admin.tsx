@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { BackBar, EmptyCard, SkeletonBlock } from "@/components/tg";
-import { ago, peKeys, ugx } from "@/lib/promote";
+import { ago, fmtCr, peKeys, ugx } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/admin")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
@@ -82,9 +82,9 @@ function AdminPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 px-4 pt-5 md:grid-cols-4 md:px-6">
-          {kpi("Held credits", data.totals.held_credits.toLocaleString(), `${ugx(data.totals.held_credits * 1000)} waiting`)}
+          {kpi("Held credits", fmtCr(data.totals.held_credits), `${ugx(Math.round(data.totals.held_credits * 1000))} waiting`)}
           {kpi("Approval rate", pct(data.totals.approval_rate), "Last 30 days", "text-[#15803D]")}
-          {kpi("Owed to promoters", data.totals.owed_credits.toLocaleString(), "Approved, not yet withdrawn")}
+          {kpi("Owed to promoters", fmtCr(data.totals.owed_credits), "Approved, not yet withdrawn")}
           {kpi("Fraud rate", pct(data.totals.fraud_rate), "Rejected for rule breaks, 30 days", "text-[#B45309]")}
         </div>
 
@@ -94,7 +94,7 @@ function AdminPage() {
               <span className={`justify-self-start rounded-xl px-2.5 py-1 text-[12px] font-bold ${KIND_CLS[r.reason] || "bg-[#EEF2F8] text-navy"}`}>{r.reason_label}</span>
               <span className="text-[14px]"><b>{r.promoter}</b> · {r.kind === "customer" ? "Customer bonus" : "Enquiry"} · {r.campaign}<span className="block text-[12px] text-muted-foreground">Customer {r.customer} · provider {r.provider} · {ago(r.created_at)}</span></span>
               <span className="text-[13px] text-muted-foreground">{r.provider_report ? `Provider: “${r.provider_report}”` : WHY[r.reason] || ""}</span>
-              <span className="text-[14px] font-bold">{r.credits} cr</span>
+              <span className="text-[14px] font-bold">{fmtCr(r.credits)} cr</span>
               <span className="flex gap-1.5 md:justify-end">
                 <button type="button" disabled={!!busy} className={`${btn} bg-[#EAF6EE] text-[#166534]`} onClick={() => run(r.id, () => apiClient.post(`/promote/admin/rewards/${r.id}`, { approve: true }), "Approved")}>Approve</button>
                 <button type="button" disabled={!!busy} className={`${btn} bg-[#FDECEC] text-[#B91C1C]`} onClick={() => run(r.id, () => apiClient.post(`/promote/admin/rewards/${r.id}`, { approve: false, reason: r.reason === "provider_report" ? "provider_report" : "admin" }), "Rejected")}>Reject</button>

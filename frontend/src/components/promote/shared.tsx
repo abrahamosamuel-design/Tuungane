@@ -5,7 +5,7 @@ import { ChevronRight, Clock, Copy, Link2, MapPin, Megaphone, MessageCircle, Sho
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
-import { copyText, creditsUgx, fmtDay, linkLabel, linkUrl, peKeys, suggestedMessage, whatsappHref, type PeCampaign, type PeSummary } from "@/lib/promote";
+import { copyText, creditsUgx, fmtCr, rewardText, fmtDay, linkLabel, linkUrl, peKeys, suggestedMessage, whatsappHref, type PeCampaign, type PeSummary } from "@/lib/promote";
 
 export function useSummary() {
   const { user } = useAuth();
@@ -46,7 +46,7 @@ export function WalletCard() {
         <div>
           <div className="text-[12px] font-semibold text-white/70">Ready to withdraw</div>
           <div className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="text-[32px] font-bold tracking-[-0.02em]">{isLoading ? "–" : (s?.available ?? 0).toLocaleString()}</span>
+            <span className="text-[32px] font-bold tracking-[-0.02em]">{isLoading ? "–" : fmtCr(s?.available)}</span>
             <span className="text-[16px] font-semibold">credits</span>
           </div>
           <div className="text-[13px] text-white/70">= {creditsUgx(s?.available ?? 0)}</div>
@@ -54,7 +54,7 @@ export function WalletCard() {
         <span className="flex h-9 items-center rounded-full bg-white px-4 text-[14px] font-semibold text-navy">Withdraw</span>
       </div>
       <div className="mt-3.5 grid grid-cols-3 gap-2">
-        {stat(<Clock className="h-3 w-3" />, "Pending", `${s?.pending ?? 0} cr`)}
+        {stat(<Clock className="h-3 w-3" />, "Pending", `${fmtCr(s?.pending)} cr`)}
         {stat(<MessageCircle className="h-3 w-3" />, "Enquiries", s?.enquiries ?? 0)}
         {stat(<Megaphone className="h-3 w-3" />, "Active", s?.active_campaigns ?? 0)}
       </div>
@@ -81,7 +81,7 @@ export function BudgetBar({ left, pool, endsAt, className = "" }: { left: number
   return (
     <div className={className}>
       <div className="h-1.5 overflow-hidden rounded-full bg-[#EEF0F3]"><div className="h-full rounded-full bg-[#15803D]" style={{ width: `${pct}%` }} /></div>
-      <div className="mt-1 text-[12px] text-muted-foreground">{pct < 35 ? "Only " : ""}{left} of {pool} credits left · ends {fmtDay(endsAt)}</div>
+      <div className="mt-1 text-[12px] text-muted-foreground">{pct < 35 ? "Only " : ""}{fmtCr(left)} of {fmtCr(pool)} credits left · ends {fmtDay(endsAt)}</div>
     </div>
   );
 }
@@ -119,8 +119,17 @@ export function CampaignCard({ c }: { c: PeCampaign }) {
             ) : null}
           </div>
           <div className="shrink-0 text-right">
-            <div className="text-[20px] font-bold leading-none text-orange-ink">{c.reward_per_enquiry}</div>
-            <div className="mt-0.5 text-[11px] leading-tight text-muted-foreground">credit{c.reward_per_enquiry === 1 ? "" : "s"} per<br />enquiry</div>
+            {rewardText(c.reward_per_enquiry).whole ? (
+              <>
+                <div className="text-[20px] font-bold leading-none text-orange-ink">{fmtCr(c.reward_per_enquiry)}</div>
+                <div className="mt-0.5 text-[11px] leading-tight text-muted-foreground">credit{c.reward_per_enquiry === 1 ? "" : "s"} per<br />enquiry</div>
+              </>
+            ) : (
+              <>
+                <div className="text-[17px] font-bold leading-none text-orange-ink">{rewardText(c.reward_per_enquiry).big}</div>
+                <div className="mt-0.5 text-[11px] leading-tight text-muted-foreground">per<br />enquiry</div>
+              </>
+            )}
           </div>
         </div>
         <BudgetBar left={c.credits_left} pool={c.pool_credits} endsAt={c.ends_at} className="mt-2.5" />

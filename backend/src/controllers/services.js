@@ -5,6 +5,9 @@ import NodeCache from 'node-cache';
 // Initialize cache with 30 seconds default TTL to absorb traffic spikes
 const apiCache = new NodeCache({ stdTTL: 30, checkperiod: 60 });
 
+// Called after a review is posted so the service page shows it straight away
+export const flushServiceCache = () => apiCache.flushAll();
+
 const generateCacheKey = (req) => {
   return `${req.baseUrl || ''}${req.path}?${new URLSearchParams(req.query).toString()}`;
 };
@@ -230,7 +233,7 @@ export const getServiceById = async (req, res) => {
     
     let reviewsQuery = supabaseAdmin
       .from('reviews')
-      .select('id, rating, text, created_at, user_id')
+      .select('*') // includes hired / tags / media_urls once the review_details migration is applied
       .eq('hidden', false)
       .order('created_at', { ascending: false });
       

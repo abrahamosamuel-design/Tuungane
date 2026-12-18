@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { BackBar, EmptyCard, SkeletonBlock } from "@/components/tg";
 import { Sheet } from "@/components/promote/shared";
-import { creditsUgx, fmtDay, peKeys, rejectReason, type PeHistory, type PeWallet } from "@/lib/promote";
+import { creditsUgx, fmtCr, fmtDay, peKeys, rejectReason, type PeHistory, type PeWallet } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/wallet")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
@@ -21,14 +21,14 @@ function row(h: PeHistory) {
     const t = h.status === "paid" ? { i: <Check className="h-[18px] w-[18px]" />, bg: "bg-[#EAF6EE] text-[#15803D]", s: "Paid" }
       : h.status === "rejected" ? { i: <X className="h-[18px] w-[18px]" />, bg: "bg-[#FDECEC] text-[#B91C1C]", s: "Not paid — credits returned" }
         : { i: <Wallet className="h-[18px] w-[18px]" />, bg: "bg-[#EEF2F8] text-navy", s: "Processing" };
-    return { icon: t.i, bg: t.bg, sub: `${t.s} · ${fmtDay(h.at)}`, amt: h.status === "rejected" ? "0" : `−${Math.abs(h.credits)}`, amtCls: "text-navy" };
+    return { icon: t.i, bg: t.bg, sub: `${t.s} · ${fmtDay(h.at)}`, amt: h.status === "rejected" ? "0" : `−${fmtCr(Math.abs(h.credits))}`, amtCls: "text-navy" };
   }
   const Icon = h.type === "customer" ? ShoppingCart : MessageCircle;
   if (h.status === "rejected" || h.status === "reversed") {
     return { icon: <X className="h-[18px] w-[18px]" />, bg: "bg-[#FDECEC] text-[#B91C1C]", sub: `Not approved — ${rejectReason(h.reason)}`, amt: "0", amtCls: "text-[#B91C1C]" };
   }
-  if (h.status === "approved") return { icon: <Icon className="h-[18px] w-[18px]" />, bg: "bg-[#EAF6EE] text-[#15803D]", sub: `Approved · ${fmtDay(h.at)}`, amt: `+${h.credits}`, amtCls: "text-[#15803D]" };
-  return { icon: <Icon className="h-[18px] w-[18px]" />, bg: "bg-[#FFF7E6] text-[#92400E]", sub: h.status === "flagged" ? "Being checked by Tuungane" : pendingNote || "Pending", amt: `+${h.credits}`, amtCls: "text-[#92400E]" };
+  if (h.status === "approved") return { icon: <Icon className="h-[18px] w-[18px]" />, bg: "bg-[#EAF6EE] text-[#15803D]", sub: `Approved · ${fmtDay(h.at)}`, amt: `+${fmtCr(h.credits)}`, amtCls: "text-[#15803D]" };
+  return { icon: <Icon className="h-[18px] w-[18px]" />, bg: "bg-[#FFF7E6] text-[#92400E]", sub: h.status === "flagged" ? "Being checked by Tuungane" : pendingNote || "Pending", amt: `+${fmtCr(h.credits)}`, amtCls: "text-[#92400E]" };
 }
 
 function WalletPage() {
@@ -56,19 +56,19 @@ function WalletPage() {
             <div className="tg-card mx-4 p-4">
               <div className="text-[13px] font-semibold text-muted-foreground">Ready to withdraw</div>
               <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-                <span className="text-[34px] font-bold tracking-[-0.02em] text-navy">{w.available.toLocaleString()}</span>
+                <span className="text-[34px] font-bold tracking-[-0.02em] text-navy">{fmtCr(w.available)}</span>
                 <span className="text-[17px] font-semibold text-navy">credits</span>
                 <span className="ml-1 text-[15px] text-muted-foreground">= {creditsUgx(w.available)}</span>
               </div>
               <div className="mt-3.5 grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-[#FFF7E6] px-3 py-2.5">
                   <div className="flex items-center gap-1 text-[12px] font-semibold text-[#92400E]"><Clock className="h-3.5 w-3.5" />Pending</div>
-                  <div className="mt-0.5 text-[18px] font-bold text-navy">{w.pending} credits</div>
+                  <div className="mt-0.5 text-[18px] font-bold text-navy">{fmtCr(w.pending)} credits</div>
                   <div className="text-[11px] text-muted-foreground">Approved within {w.approve_hours} hours</div>
                 </div>
                 <div className="rounded-xl bg-[#EEF2F8] px-3 py-2.5">
                   <div className="flex items-center gap-1 text-[12px] font-semibold text-navy"><Wallet className="h-3.5 w-3.5" />Being paid out</div>
-                  <div className="mt-0.5 text-[18px] font-bold text-navy">{w.paying_out} credits</div>
+                  <div className="mt-0.5 text-[18px] font-bold text-navy">{fmtCr(w.paying_out)} credits</div>
                   <div className="text-[11px] text-muted-foreground">{w.paying_out_to ? `To ${w.paying_out_to}` : "Nothing right now"}</div>
                 </div>
               </div>
@@ -113,12 +113,12 @@ function WalletPage() {
 
 function WithdrawSheet({ open, onClose, w }: { open: boolean; onClose: () => void; w: PeWallet }) {
   const qc = useQueryClient();
-  const [credits, setCredits] = useState(String(w.available));
+  const [credits, setCredits] = useState(fmtCr(w.available).replace(/,/g, ""));
   const [method, setMethod] = useState<"mtn" | "airtel">(w.last_account?.method || "mtn");
   const [account, setAccount] = useState(w.last_account?.account || "");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) setCredits(String(w.available)); }, [open, w.available]);
-  const n = Math.floor(Number(credits) || 0);
+  useEffect(() => { if (open) setCredits(fmtCr(w.available).replace(/,/g, "")); }, [open, w.available]);
+  const n = Math.round((Number(credits) || 0) * 10) / 10;
   const valid = n >= w.min_withdraw_credits && n <= w.available && account.replace(/\D/g, "").length >= 9;
 
   const submit = async () => {
@@ -140,9 +140,9 @@ function WithdrawSheet({ open, onClose, w }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} labelledBy="pe-wd-title">
       <h2 id="pe-wd-title" className="mt-5 text-[24px] font-bold tracking-[-0.02em] text-navy">Withdraw</h2>
-      <p className="mt-1 text-[15px] text-muted-foreground">{w.available} credits ready · {creditsUgx(w.available)}</p>
+      <p className="mt-1 text-[15px] text-muted-foreground">{fmtCr(w.available)} credits ready · {creditsUgx(w.available)}</p>
       <label htmlFor="pe-wd-n" className="mt-5 block text-[13px] font-semibold text-muted-foreground">CREDITS</label>
-      <input id="pe-wd-n" inputMode="numeric" value={credits} onChange={(e) => setCredits(e.target.value.replace(/\D/g, ""))}
+      <input id="pe-wd-n" inputMode="decimal" value={credits} onChange={(e) => setCredits(e.target.value.replace(/[^0-9.]/g, "").replace(/(\.\d).+$/, "$1"))}
         className="mt-1.5 h-12 w-full rounded-xl bg-[#F2F2F7] px-3.5 text-[17px] outline-none focus:shadow-[inset_0_0_0_1.5px_#E8590C]" />
       <div className="mt-1 text-[13px] text-muted-foreground">You’ll receive {creditsUgx(n)}</div>
       <div className="mt-4 text-[13px] font-semibold text-muted-foreground">SEND TO</div>

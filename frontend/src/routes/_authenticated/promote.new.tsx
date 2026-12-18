@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useUserLocation } from "@/hooks/use-user-location";
 import { BackBar, BottomBar, EmptyCard, SkeletonBlock } from "@/components/tg";
-import { ugx } from "@/lib/promote";
+import { fmtCr, ugx } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/new")({
   validateSearch: (s: Record<string, unknown>): { service?: string } => (typeof s.service === "string" ? { service: s.service } : {}),
@@ -52,7 +52,8 @@ function NewCampaignPage() {
   const [picking, setPicking] = useState(false);
   const [budget, setBudget] = useState(100000);
   const [other, setOther] = useState("");
-  const [reward, setReward] = useState(1);
+  const [rewardPick, setRewardPick] = useState<number>(1000);
+  const [rewardCustom, setRewardCustom] = useState<string | null>(null);
   const [bonus, setBonus] = useState(5);
   const [days, setDays] = useState<7 | 14 | 30>(30);
   const [area, setArea] = useState("");
@@ -68,28 +69,32 @@ function NewCampaignPage() {
 
   const bonusOn = settings?.customer_bonuses ?? true;
   const total = other ? Math.floor(Number(other) / 1000) * 1000 : budget;
-  const credits = Math.floor(total / 1000);
-  const fee = Math.round(credits * (settings?.fee_share ?? 0.1));
-  const pool = credits - fee;
-  const perCustomer = reward + (bonusOn ? bonus : 0);
+  // All money maths in shillings (whole numbers); 1 credit = UGX 1,000
+  const feeUgx = Math.round(total * (settings?.fee_share ?? 0.1));
+  const poolUgx = total - feeUgx;
+  const rewardUgx = rewardCustom !== null ? Number(rewardCustom || 0) : rewardPick;
+  const rewardOk = rewardUgx >= 100 && rewardUgx <= 10000 && rewardUgx % 100 === 0;
+  const bonusUgx = bonusOn ? bonus * 1000 : 0;
+  const perCustomer = rewardUgx + bonusUgx;
   const svc = live.find((s) => s.id === svcId) ?? null;
   const areaOk = !settings || settings.nationwide || area.toLowerCase().includes(settings.pilot_area.toLowerCase());
-  const valid = !!svc && total >= 20000 && pool >= perCustomer && !!area.trim() && areaOk;
+  const valid = !!svc && total >= 20000 && rewardOk && poolUgx >= perCustomer && !!area.trim() && areaOk;
 
+  // Rough guide, assuming about 1 in 10 enquiries becomes a customer
   const example = useMemo(() => {
-    if (pool <= 0) return "";
-    if (!bonusOn || bonus === 0) return `Up to ${Math.floor(pool / reward)} enquiries at ${reward} credit${reward > 1 ? "s" : ""} each`;
-    const cust = Math.max(1, Math.floor(pool / (reward * 4 + bonus)));
-    const enq = Math.floor((pool - cust * bonus) / reward);
-    return `e.g. ${enq} enquiries + ${cust} customers`;
-  }, [pool, reward, bonus, bonusOn]);
+    if (poolUgx <= 0 || !rewardOk) return "";
+    if (!bonusUgx) return `Up to ${Math.floor(poolUgx / rewardUgx).toLocaleString()} enquiries at ${ugx(rewardUgx)} each`;
+    const cust = Math.max(1, Math.floor(poolUgx / (rewardUgx * 10 + bonusUgx)));
+    const enq = Math.floor((poolUgx - cust * bonusUgx) / rewardUgx);
+    return `e.g. ${enq.toLocaleString()} enquiries + ${cust} customers`;
+  }, [poolUgx, rewardUgx, rewardOk, bonusUgx]);
 
   const submit = async () => {
     if (!valid || busy) return;
     setBusy(true);
     try {
       const { data } = await apiClient.post<{ data: { id: string } }>("/promote/provider/campaigns", {
-        service_id: svc!.id, budget_ugx: total, reward_per_enquiry: reward, bonus_per_customer: bonusOn ? bonus : 0, duration_days: days, area: area.trim(),
+        service_id: svc!.id, budget_ugx: total, reward_per_enquiry_ugx: rewardUgx, bonus_per_customer: bonusOn ? bonus : 0, duration_days: days, area: area.trim(),
       });
       qc.invalidateQueries({ queryKey: ["pe-provider"] });
       navigate({ to: "/promote/manage/$id", params: { id: data.id } });
@@ -143,8 +148,25 @@ function NewCampaignPage() {
         <div className="px-5 pt-1.5 text-[13px] text-muted-foreground">UGX · minimum 20,000 · paid once, before the campaign starts</div>
 
         <H n={3}>Reward per enquiry</H>
-        <div className="flex gap-2 px-4">{[1, 2, 3].map((v) => <Opt key={v} on={reward === v} onClick={() => setReward(v)} label={`${v} credit${v > 1 ? "s" : ""}`} sub={ugx(v * 1000)} />)}</div>
-        <div className="px-5 pt-1.5 text-[13px] text-muted-foreground">Higher rewards attract more promoters.</div>
+        <div className="flex gap-2 px-4">
+          {[200, 500, 1000].map((v) => (
+            <Opt key={v} on={rewardCustom === null && rewardPick === v} onClick={() => { setRewardCustom(null); setRewardPick(v); }}
+              label={v.toLocaleString()} sub={`${v / 1000} credit`} />
+          ))}
+          <Opt on={rewardCustom !== null} onClick={() => setRewardCustom(rewardCustom ?? String(rewardPick))} label="Custom" />
+        </div>
+        {rewardCustom !== null ? (
+          <label className="mx-4 mt-2 flex h-[52px] items-center gap-2 rounded-xl bg-white px-3.5 shadow-[0_0_0_1.5px_#E8590C]">
+            <span className="text-[17px] text-muted-foreground">UGX</span>
+            <input autoFocus inputMode="numeric" aria-label="Reward per enquiry in UGX" value={rewardCustom}
+              onChange={(e) => setRewardCustom(e.target.value.replace(/\D/g, "").slice(0, 5))}
+              className="min-w-0 flex-1 bg-transparent text-[20px] font-bold text-navy outline-none" />
+            {rewardOk ? <span className="rounded-[10px] bg-[#FFF1E8] px-2.5 py-1 text-[13px] font-bold text-[#9A3412]">= {fmtCr(rewardUgx / 1000)} credit{rewardUgx === 1000 ? "" : "s"}</span> : null}
+          </label>
+        ) : null}
+        <div className={`px-5 pt-1.5 text-[13px] ${rewardCustom !== null && !rewardOk ? "font-semibold text-[#B91C1C]" : "text-muted-foreground"}`}>
+          {rewardCustom !== null && !rewardOk ? "Use UGX 100 to 10,000, in steps of 100 (e.g. 100, 300, 1,500)." : "Any amount from UGX 100, in steps of 100. Higher rewards attract more promoters."}
+        </div>
 
         {bonusOn ? (
           <>
@@ -173,9 +195,9 @@ function NewCampaignPage() {
           <div className="flex h-2.5 overflow-hidden rounded-full"><div className="bg-[#15803D]" style={{ width: "90%" }} /><div className="flex-1 bg-navy" /></div>
           <div className="flex items-baseline justify-between text-[15px]">
             <span><span className="mr-1.5 inline-block h-[9px] w-[9px] rounded-[3px] bg-[#15803D]" />Promoter rewards (90%)<span className="block text-[12px] text-muted-foreground">{example}</span></span>
-            <span>{ugx(pool * 1000)}</span>
+            <span>{ugx(poolUgx)}</span>
           </div>
-          <div className="flex items-baseline justify-between text-[15px]"><span><span className="mr-1.5 inline-block h-[9px] w-[9px] rounded-[3px] bg-navy" />Tuungane fee (10%)</span><span>{ugx(fee * 1000)}</span></div>
+          <div className="flex items-baseline justify-between text-[15px]"><span><span className="mr-1.5 inline-block h-[9px] w-[9px] rounded-[3px] bg-navy" />Tuungane fee (10%)</span><span>{ugx(feeUgx)}</span></div>
           <div className="h-[0.5px] bg-[rgba(60,60,67,0.16)]" />
           <div className="flex justify-between text-[16px] font-semibold"><span>Total to pay</span><span className="font-bold text-navy">{ugx(total)}</span></div>
         </div>

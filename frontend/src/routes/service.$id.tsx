@@ -13,6 +13,8 @@ import { DirectBookingDialog } from "@/components/pages/profile/DirectBookingDia
 import { toast } from "sonner";
 import { startDirectConversation } from "@/lib/messaging";
 import { Avatar as TgAvatar } from "@/components/tg";
+import { ReviewPromptCard } from "@/components/reviews/ReviewPromptCard";
+import { logContactClick } from "@/hooks/use-contact-gate";
 
 export const Route = createFileRoute("/service/$id")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
@@ -75,6 +77,8 @@ function ServiceDetailPage() {
   const { balance } = useCreditWallet();
   
   const [activeTab, setActiveTab] = useState<"timeline" | "reviews">("timeline");
+  // Set when the visitor taps Call / WhatsApp, so the review card shows straight away
+  const [contactedNow, setContactedNow] = useState<{ method: "call" | "whatsapp"; at: string } | null>(null);
   const [postDialogOpen, setPostDialogOpen] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [selectedPkgIdx, setSelectedPkgIdx] = useState(0);
@@ -384,8 +388,26 @@ function ServiceDetailPage() {
     );
   };
 
+  const reviewProviderId: string | null = service.user_profile_id || service.profile?.owner_id || null;
+  const providerDisplayName: string = service.profile?.name || service.user_profile?.full_name || service.business_name || "this provider";
+  const onContact = (method: "call" | "whatsapp") => {
+    setContactedNow({ method, at: new Date().toISOString() });
+    if (user && reviewProviderId && user.id !== reviewProviderId) {
+      void logContactClick({
+        customerId: user.id,
+        providerId: reviewProviderId,
+        serviceId: service.profile_id || service.user_profile_id ? service.id : null,
+        source: "service_listing",
+        method,
+      });
+    }
+  };
+  const reviewCard = (
+    <ReviewPromptCard serviceId={id} providerUserId={reviewProviderId} providerName={providerDisplayName} contactedNow={contactedNow} />
+  );
+
   const callBtn = rawPhone ? (
-    <a href={`tel:${rawPhone}`} className="tg-btn flex-1 px-3">
+    <a href={`tel:${rawPhone}`} onClick={() => onContact("call")} className="tg-btn flex-1 px-3">
       <Phone className="h-5 w-5" />
       Call
     </a>
@@ -396,7 +418,7 @@ function ServiceDetailPage() {
     </button>
   );
   const waBtn = whatsappUrl ? (
-    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="tg-btn flex-1 bg-green px-3">
+    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" onClick={() => onContact("whatsapp")} className="tg-btn flex-1 bg-green px-3">
       <WhatsAppIcon className="h-5 w-5" />
       WhatsApp
     </a>
@@ -457,7 +479,7 @@ function ServiceDetailPage() {
         <>
           {service.reviews.map((r: any, idx: number) => {
             let displayText = r.text || "";
-            let mediaUrls: string[] = [];
+            let mediaUrls: string[] = Array.isArray(r.media_urls) ? r.media_urls : [];
             const mediaMatch = displayText.match(/\[MEDIA\](.*?)\[\/MEDIA\]/);
             if (mediaMatch) {
               try {
@@ -472,12 +494,20 @@ function ServiceDetailPage() {
                 <div className="flex items-center gap-2.5">
                   <TgAvatar name={r.user?.full_name} src={r.user?.avatar_url} size={36} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-semibold">{r.user?.full_name || "Tuungane member"}</div>
+                    <div className="flex items-center gap-1.5 text-[15px] font-semibold">
+                      {r.user?.full_name || "Tuungane member"}
+                      {r.hired === "yes" ? <span className="rounded-full bg-green-soft px-2 py-0.5 text-[11px] font-bold text-[#166534]">Hired</span> : null}
+                    </div>
                     <div className="text-[12px] text-muted-foreground">
                       <span className="tracking-[1px] text-orange">{"★★★★★".slice(0, r.rating || 0)}</span> · {new Date(r.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
                     </div>
                   </div>
                 </div>
+                {Array.isArray(r.tags) && r.tags.length > 0 ? (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {r.tags.map((t: string) => <span key={t} className="rounded-full bg-[#F2F2F7] px-2.5 py-1 text-[12px] font-semibold text-[#3A3F47]">{t}</span>)}
+                  </div>
+                ) : null}
                 {displayText ? <p className="mt-2.5 text-[15px] leading-relaxed text-[#3A3F47]">{displayText}</p> : null}
                 {mediaUrls.length > 0 ? (
                   <div className="mt-3 flex gap-2 overflow-x-auto">
@@ -612,6 +642,8 @@ function ServiceDetailPage() {
             <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#3A3F47]">{service.description || "No description provided."}</p>
           </div>
 
+          {reviewCard}
+
           {packagesBlock}
 
           <div className="space-y-3 pt-2">
@@ -681,6 +713,7 @@ function ServiceDetailPage() {
               <h2 className="tg-h2 text-[20px]">Description</h2>
               <p className="mt-2 max-w-[64ch] whitespace-pre-wrap text-[16px] leading-relaxed text-[#3A3F47]">{service.description || "No description provided."}</p>
             </div>
+            <div className="max-w-[520px]">{reviewCard}</div>
             {packagesBlock}
             <div className="space-y-3">
               {tabs}

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { BackBar, EmptyCard, SkeletonBlock } from "@/components/tg";
 import { Initials } from "@/components/promote/shared";
-import { fmtDay, peKeys, plural, ugx, type PeReport } from "@/lib/promote";
+import { fmtCr, fmtDay, peKeys, plural, ugx, type PeReport } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/manage/$id_/report")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
@@ -67,7 +67,7 @@ function ReportPage() {
                   <span className="w-[18px] text-[14px] font-bold text-muted-foreground">{i + 1}</span>
                   <Initials name={p.name} src={p.avatar_url} size={36} />
                   <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{p.name}</span><span className="block text-[13px] text-muted-foreground">{plural(p.enquiries, "enquiry", "enquiries")} · {plural(p.customers, "customer")}</span></span>
-                  <span className="text-[15px] font-bold text-navy">{p.credits} cr</span>
+                  <span className="text-[15px] font-bold text-navy">{fmtCr(p.credits)} cr</span>
                 </div>
               </div>
             ))}

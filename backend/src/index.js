@@ -41,6 +41,7 @@ import uploadRoutes from './routes/upload.js';
 import recoveryRoutes from './routes/recovery.js';
 import affiliateRoutes from './routes/affiliate.js';
 import promoteRoutes from './routes/promote.js';
+import serviceReviewRoutes from './routes/service_reviews.js';
 import providerReviewRoutes from './routes/provider_reviews.js';
 import savedRoutes from './routes/saved.js';
 
@@ -67,6 +68,7 @@ app.use('/api/direct-bookings', directBookingRoutes);
 app.use('/api/opportunities', opportunitiesRoutes);
 app.use('/api/affiliate', affiliateRoutes);
 app.use('/api/promote', promoteRoutes);
+app.use('/api/service-reviews', serviceReviewRoutes);
 app.use('/api/provider-reviews', providerReviewRoutes);
 app.use('/api/saved', savedRoutes);
 

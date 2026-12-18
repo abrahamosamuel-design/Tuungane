@@ -6,7 +6,7 @@ import { apiClient } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { BackBar, EmptyCard, SkeletonBlock } from "@/components/tg";
 import { Initials } from "@/components/promote/shared";
-import { peKeys, plural, type PeLeaderboard } from "@/lib/promote";
+import { fmtCr, peKeys, plural, type PeLeaderboard } from "@/lib/promote";
 
 export const Route = createFileRoute("/_authenticated/promote/leaderboard")({
   staticData: { hideHeaderOnMobile: true, hideBottomNavOnMobile: true },
@@ -53,7 +53,7 @@ function LeaderboardPage() {
                     <span className="block truncate text-[15px] font-semibold">{r.name}</span>
                     <span className="block text-[13px] text-muted-foreground">{[r.area, plural(r.customers, "customer")].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span className={`text-[15px] font-bold ${r.me ? "text-orange-ink" : "text-navy"}`}>{r.credits} cr</span>
+                  <span className={`text-[15px] font-bold ${r.me ? "text-orange-ink" : "text-navy"}`}>{fmtCr(r.credits)} cr</span>
                 </div>
               </div>
             ))}
